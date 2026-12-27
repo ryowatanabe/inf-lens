@@ -63,7 +63,6 @@ def check_clears(readings):
                 breaks.failed.append('no_break')
         if readings['miss'].note == 'absent' and now.value != FAILED:
             now.failed.append('stopped')
-    if best.value is not None and score.value is not None:
-        empty = score.value == 0 and readings['best_miss'].note == 'absent'
-        if best.value == NO_PLAY:
-            (best.checks if empty else best.failed).append('no_play')
+    # 段位認定・段位ゲージでのプレーや、公式CSVから取り込んだスコアは、点数があってもNO PLAYと表示される
+    if best.value == NO_PLAY and score.value == 0 and readings['best_miss'].note == 'absent':
+        best.checks.append('no_play')

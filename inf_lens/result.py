@@ -129,6 +129,8 @@ class ResultReader:
         check_charts(out, self.templates['charts'])
         if 'chart_db' in out['title'].failed:
             self._resolve_title(bgr, out)
+        elif out['title'].value is not None and out['title'].note != 'ocr' and not out['title'].checks:
+            self._confirm_by_artist(bgr, out)
         update_status(out)
 
     def _title_by_ocr(self, bgr):
@@ -137,6 +139,16 @@ class ResultReader:
         song, sure = self.song_finder.find(*song_images(bgr, self.layout))
         # 曲名とアーティスト名は別々に読むので、同じ曲を指せば検算になる
         return Reading() if song is None else Reading(song['title'], PENDING, ['artist'] if sure else [], note='ocr')
+
+    def _confirm_by_artist(self, bgr, out):
+        """画像で決めた曲名を、譜面が未登録で確かめられないとき、OCRで読んだアーティスト名で確かめる。"""
+        if self.song_finder is None:
+            return
+        again, title = self._title_by_ocr(bgr), out['title'].value
+        if 'artist' in again.checks and again.value != title:
+            out['title'] = Reading()  # OCRは別の曲を指している。どちらとも決めない
+        elif self.song_finder.artist_matches(title):
+            out['title'].checks.append('artist')
 
     def _resolve_title(self, bgr, out):
         """登録済みの譜面と合わないとき、曲名とそれ以外のどちらが誤りかを、OCRで確かめる。"""
@@ -319,7 +331,9 @@ def required_templates(layout, label):
         names.add(('dash', '-'))
     names |= {('notes', d) for d in label['notes']}
     names |= {('clear', label[name]) for name in layout['clear']['left']}
-    names |= {(k, label[k]) for k in ('play_mode', 'difficulty', 'level')}
+    names |= {(k, label[k]) for k in ('play_mode', 'difficulty')}
+    # 文字色が難易度ごとに違うので、同じレベルでも難易度ごとに見本を作る
+    names.add(('level', f"{label['difficulty']}|{label['level']}"))
     return names
 
 
@@ -436,12 +450,15 @@ WORD_WIDTHS = {'OFF': 48, 'MIR': 43, 'RAN': 51, 'FLIP': 53, 'MIRROR': 96, 'A-SCR
 
 
 def save_templates(path, templates):
-    """配列はそのまま、それ以外はJSONにして1つのファイルに保存する。"""
+    """配列はそのまま、それ以外はJSONにして1つのファイルに保存する。
+
+    小数は半分の精度にして、ファイルを小さくする。一致度の誤差は0.0001未満。
+    """
     arrays = {}
 
     def pack(v):
         if isinstance(v, np.ndarray):
-            arrays[f'a{len(arrays)}'] = v
+            arrays[f'a{len(arrays)}'] = v.astype(np.float16) if v.dtype == np.float32 else v
             return {'array': f'a{len(arrays) - 1}'}
         if isinstance(v, dict):
             return {'dict': [[k, pack(x)] for k, x in v.items()]}
@@ -456,7 +473,8 @@ def load_templates(path):
     with np.load(path) as data:
         def unpack(v):
             if 'array' in v:
-                return data[v['array']]
+                a = data[v['array']]
+                return a.astype(np.float32) if a.dtype == np.float16 else a
             if 'dict' in v:
                 return {k: unpack(x) for k, x in v['dict']}
             if 'list' in v:

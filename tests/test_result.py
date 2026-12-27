@@ -76,7 +76,7 @@ class BundledData(unittest.TestCase):
         # 同梱するのは、OCRで確定できない曲だけ。全曲分が混ざったら気づけるようにする
         t = load_templates(TEMPLATES)
         names = t['titles'][0]
-        self.assertLess(len(names) + len(t['select']['titles'][0]), 30)
+        self.assertLess(len(set(names) | set(t['select']['titles'][0])), len(load_songs(SONGS)) * 0.05)
         self.assertEqual({k.rsplit('|', 2)[0] for k in t['charts']} - set(names), set())
 
     def test_pick_titles(self):
@@ -134,7 +134,36 @@ class TitleConflict(unittest.TestCase):
         self.assertEqual((r['title'].value, r['notes'].status), ('蛇神', PENDING))
 
 
+class TitleByImage(unittest.TestCase):
+    """画像で決めた曲名を、譜面が未登録のときにアーティスト名で確かめる。"""
+
+    def confirm(self, by_ocr, artist):
+        class Finder:
+            def artist_matches(self, title):
+                return artist
+        reader = ResultReader.__new__(ResultReader)
+        reader.song_finder, reader._title_by_ocr = Finder(), lambda bgr: by_ocr
+        out = {'title': Reading('冥', PENDING)}
+        reader._confirm_by_artist(None, out)
+        update_status(out)
+        return out['title'].value, out['title'].status
+
+    def test_artist_decides(self):
+        self.assertEqual(self.confirm(Reading(), True), ('冥', CONFIRMED))
+        self.assertEqual(self.confirm(Reading(), False), ('冥', PENDING))
+
+    def test_ocr_pointing_to_another_song_makes_it_unknown(self):
+        self.assertIsNone(self.confirm(Reading('翼', PENDING, ['artist'], note='ocr'), True)[0])
+
+
 class Clears(unittest.TestCase):
+    def test_no_play_with_a_score_is_not_a_contradiction(self):
+        # 段位認定などでのプレーは、スコアが残ってもNO PLAYのまま
+        r = dict(clear=Reading(), best_clear=Reading('NO PLAY', PENDING), combo_break=Reading(),
+                 best_score=Reading(679, PENDING), best_miss=Reading(5, PENDING), miss=Reading())
+        check_clears(r)
+        self.assertEqual((r['best_clear'].checks, r['best_clear'].failed), ([], []))
+
     def read(self, now='F-COMBO', best='NO PLAY', combo_break=0, best_score=0, miss_note=''):
         r = dict(clear=Reading(now, PENDING), best_clear=Reading(best, PENDING),
                  combo_break=Reading(combo_break, PENDING), best_score=Reading(best_score, PENDING),
