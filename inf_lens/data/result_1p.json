@@ -1,0 +1,7 @@
+{
+  "base": "result_2p",
+  "side": "1P",
+  "roi": [0, 324, 612, 1044],
+  "shift": {"panel": -1350, "judge": -1349, "timing": -1344, "option": -1324},
+  "without_anchors": ["player"]
+}

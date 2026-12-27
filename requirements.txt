@@ -1,0 +1,17 @@
+numpy
+opencv-python-headless
+rapidfuzz
+winrt-runtime; sys_platform == "win32"
+winrt-Windows.Foundation; sys_platform == "win32"
+winrt-Windows.Foundation.Collections; sys_platform == "win32"
+winrt-Windows.Globalization; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging; sys_platform == "win32"
+winrt-Windows.Media.Ocr; sys_platform == "win32"
+winrt-Windows.Storage.Streams; sys_platform == "win32"
+websockets
+winrt-Windows.Graphics; sys_platform == "win32"
+winrt-Windows.Graphics.Capture; sys_platform == "win32"
+winrt-Windows.Graphics.Capture.Interop; sys_platform == "win32"
+winrt-Windows.Graphics.DirectX; sys_platform == "win32"
+winrt-Windows.Graphics.DirectX.Direct3D11; sys_platform == "win32"
+winrt-Windows.Graphics.DirectX.Direct3D11.Interop; sys_platform == "win32"

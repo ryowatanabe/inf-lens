@@ -1,0 +1,79 @@
+{
+  "layout_version": "0.4",
+  "screen": "result",
+  "side": "2P",
+  "frame": [1920, 1080],
+  "roi": [1368, 324, 1908, 1044],
+  "search": 2,
+  "screen_check": {
+    "anchors": {
+      "player": [1872, 126, 22, 138],
+      "clear_type": [1386, 414, 148, 26],
+      "dj_level": [1386, 482, 112, 26],
+      "score": [1386, 550, 86, 26],
+      "miss_count": [1386, 618, 148, 26],
+      "judges": [1642, 814, 84, 106],
+      "fast_slow": [1388, 975, 50, 36],
+      "combo_break": [1672, 970, 82, 38],
+      "notes": [1106, 1034, 98, 24]
+    },
+    "search": 48, "score_min": 0.6, "votes_min": 6, "tolerance": 2.0, "scale_range": [0.96, 1.04]
+  },
+  "fonts": {
+    "large": {"width": 36, "height": 28, "top_margin": 4, "pitch": 36,
+              "blank_max": 0.62, "digit_min": 0.68, "margin_min": 0.02},
+    "small": {"width": 28, "height": 21, "top_margin": 3, "pitch": 28,
+              "blank_max": 0.62, "digit_min": 0.68, "margin_min": 0.02},
+    "tiny":  {"width": 17, "height": 14, "top_margin": 1, "pitch": 17,
+              "blank_max": 0.62, "digit_min": 0.68, "margin_min": 0.02, "blank_ink_max": 0.3},
+    "notes": {"width": 21, "height": 21, "top_margin": 3, "pitch": 21,
+              "blank_max": 0.62, "digit_min": 0.68, "margin_min": 0.02}
+  },
+  "fields": {
+    "best_score":  {"font": "large", "right": 1681, "top": 553, "cells": 4},
+    "score":       {"font": "large", "right": 1843, "top": 553, "cells": 4},
+    "best_miss":   {"font": "large", "right": 1681, "top": 621, "cells": 4, "dash": [1584, 624]},
+    "miss":        {"font": "large", "right": 1843, "top": 621, "cells": 4, "dash": [1744, 624]},
+    "pgreat":      {"font": "small", "right": 1836, "top": 788, "cells": 4},
+    "great":       {"font": "small", "right": 1836, "top": 816, "cells": 4},
+    "good":        {"font": "small", "right": 1836, "top": 844, "cells": 4},
+    "bad":         {"font": "small", "right": 1836, "top": 872, "cells": 4},
+    "poor":        {"font": "small", "right": 1836, "top": 900, "cells": 4},
+    "combo_break": {"font": "small", "right": 1868, "top": 981, "cells": 4},
+    "fast":        {"font": "tiny",  "right": 1508, "top": 979, "cells": 3},
+    "slow":        {"font": "tiny",  "right": 1508, "top": 995, "cells": 3}
+  },
+  "chart": {
+    "roi": [684, 936, 1224, 1080],
+    "notes": {"font": "notes", "right": 1074, "top": 1039, "cells": 4},
+    "mode": {"box": [934, 1035, 56, 32], "min": 0.8},
+    "difficulty": {"area": [712, 918], "top": 1036, "height": 21, "slide": 8, "word_gap": 7,
+                   "min": 0.7, "margin_min": 0.1, "hue_max": 10, "color_pixels": 100,
+                   "level_gap": 5, "level_width": 32, "level_min": 0.8, "level_margin_min": 0.05},
+    "title": {"box": [700, 958, 508, 38], "min": 0.72, "margin_min": 0.08, "part_min": 0.7},
+    "ocr": {"title": [690, 958, 534, 39], "artist": [690, 995, 534, 32]}
+  },
+  "template_fields": {
+    "large": ["best_score"],
+    "small": ["pgreat", "great", "good", "bad", "poor"],
+    "tiny": ["fast", "slow"]
+  },
+  "dash": {"size": [81, 13], "min": 0.7},
+  "clear": {"left": {"best_clear": 1559, "clear": 1721}, "top": 414, "size": [140, 28],
+            "min": 0.75, "margin_min": 0.03, "hue_max": 10},
+  "option": {
+    "label": [1383, 337, 104, 16],
+    "label_min": 0.7,
+    "label_absent_max": 0.5,
+    "text_left": 1503,
+    "text_right": 1866,
+    "top": 333,
+    "height": 23,
+    "gap": 3,
+    "word_min": 0.7,
+    "margin_min": 0.05,
+    "prefix_margin": 0.15,
+    "separator_min": 0.7,
+    "end_max": 0.25
+  }
+}

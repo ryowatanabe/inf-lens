@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>inf-lens API 表示確認</title>
+<style>
+  :root { color-scheme: light dark; --line: #8886; --ok: #1a7f37; --wait: #9a6700; --bad: #888; }
+  @media (prefers-color-scheme: dark) { :root { --ok: #56d364; --wait: #e3b341; --bad: #999; } }
+  body { font: 15px/1.6 system-ui, sans-serif; max-width: 960px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 20px; margin: 0; } h2 { font-size: 16px; margin: 24px 0 4px; }
+  table { border-collapse: collapse; width: 100%; } td { border-top: 1px solid var(--line); padding: 3px 8px 3px 0; }
+  td:first-child { width: 34%; } td:nth-child(2) { font-weight: 600; font-variant-numeric: tabular-nums; }
+  td:last-child { font-size: 13px; width: 36%; }
+  .confirmed { color: var(--ok); } .pending { color: var(--wait); } .unknown { color: var(--bad); }
+  pre { border: 1px solid var(--line); padding: 8px; height: 220px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>inf-lens API 表示確認</h1>
+<p id="connection" role="status">接続中…</p>
+<div id="topics"></div>
+<h2>受け取ったメッセージ（新しい順、30件まで）</h2>
+<pre id="log" tabindex="0"></pre>
+<script>
+const LABEL = { confirmed: '確定', pending: '保留', unknown: '不明' };
+const latest = {}, seen = new Set(), log = [];
+const isField = v => v && typeof v === 'object' && 'status' in v && 'value' in v;
+
+function row(table, name, value, note = '', cls = '') {
+  const tr = table.insertRow();
+  for (const [text, c] of [[name, ''], [value, ''], [note, cls]]) {
+    const td = tr.insertCell(); td.textContent = text; td.className = c;
+  }
+}
+function rows(table, data, prefix = '') {
+  for (const [key, v] of Object.entries(data)) {
+    if (isField(v)) {
+      // 値がない理由 (reason) と、読めなかったこと (unknown) を区別する
+      const value = v.value ?? (v.reason === 'no_value' ? '—' : v.reason === 'not_displayed' ? '（表示なし）' : '？');
+      const failed = v.failed_checks.length ? ` 不成立: ${v.failed_checks.join(', ')}` : '';
+      row(table, prefix + key, value, `${LABEL[v.status]} ${v.checks.join(', ')}${failed}`, v.status);
+    } else if (v && typeof v === 'object') rows(table, v, `${prefix}${key}.`);
+    else row(table, prefix + key, String(v));
+  }
+}
+function render() {
+  const box = document.getElementById('topics');
+  box.replaceChildren();
+  for (const topic of ['screen', 'select', 'result']) {
+    if (!latest[topic]) continue;
+    const h = document.createElement('h2'), table = document.createElement('table');
+    h.textContent = `${topic}  #${latest[topic].sequence}`;
+    rows(table, latest[topic].data);
+    box.append(h, table);
+  }
+  document.getElementById('log').textContent = log.join('\n');
+}
+function connect() {
+  const status = document.getElementById('connection');
+  const ws = new WebSocket(`ws://${location.host}/api/v0`);
+  ws.onopen = () => { status.textContent = '接続しました'; };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (seen.has(m.event_id)) return;  // 再接続のときに届く、同じ通知
+    seen.add(m.event_id);
+    if (seen.size > 200) seen.delete(seen.values().next().value);
+    latest[m.type] = m;
+    status.textContent = m.source === 'mock' ? '接続しました（模擬サーバー）' : '接続しました';
+    log.unshift(e.data); log.length = Math.min(log.length, 30);
+    render();
+  };
+  ws.onclose = () => { status.textContent = '切断されました。1秒後につなぎ直します'; setTimeout(connect, 1000); };
+}
+connect();
+</script>
+</body>
+</html>

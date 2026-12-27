@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "inf-lens API event 0.1",
+  "description": "1つのWebSocketメッセージ。項目は今後追加されることがあるので、受け取る側は知らない項目を無視すること。",
+  "type": "object",
+  "required": ["schema_version", "type", "event_id", "session_id", "sequence", "timestamp_ms", "source", "game", "game_version", "data_version", "data"],
+  "properties": {
+    "schema_version": {"type": "string", "pattern": "^0\\.\\d+$"},
+    "type": {"enum": ["screen", "select", "result"]},
+    "event_id": {"type": "string", "minLength": 1},
+    "session_id": {"type": "string", "minLength": 1},
+    "sequence": {"type": "integer", "minimum": 1},
+    "timestamp_ms": {"type": "integer", "minimum": 0},
+    "source": {"enum": ["live", "mock"]},
+    "game": {"type": "string"},
+    "game_version": {"type": ["string", "null"]},
+    "data_version": {"type": "string"},
+    "data": {"type": "object"}
+  },
+  "allOf": [
+    {"if": {"properties": {"type": {"const": "screen"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/screen"}}}},
+    {"if": {"properties": {"type": {"const": "select"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/select"}}}},
+    {"if": {"properties": {"type": {"const": "result"}}}, "then": {"properties": {"data": {"$ref": "#/$defs/result"}}}}
+  ],
+  "$defs": {
+    "play_side": {"enum": ["1P", "2P", null]},
+    "inactive": {"properties": {"active": {"const": false}}, "maxProperties": 1},
+    "field": {
+      "type": "object",
+      "required": ["value", "status", "reason", "checks", "failed_checks"],
+      "properties": {
+        "status": {"enum": ["confirmed", "pending", "unknown"]},
+        "reason": {"enum": ["no_value", "not_displayed", null]},
+        "checks": {"type": "array", "items": {"type": "string"}},
+        "failed_checks": {"type": "array", "items": {"type": "string"}}
+      },
+      "allOf": [
+        {"if": {"properties": {"status": {"const": "confirmed"}}}, "then": {"properties": {"failed_checks": {"maxItems": 0}, "checks": {"minItems": 1}}}},
+        {"if": {"properties": {"status": {"const": "unknown"}}}, "then": {"properties": {"value": {"type": "null"}}}}
+      ]
+    },
+    "count": {"$ref": "#/$defs/field", "properties": {"value": {"type": ["integer", "null"], "minimum": 0}}},
+    "text": {"$ref": "#/$defs/field", "properties": {"value": {"type": ["string", "null"], "minLength": 1}}},
+    "clear_type": {"$ref": "#/$defs/field", "properties": {"value": {"enum": ["NO_PLAY", "FAILED", "ASSIST_CLEAR", "EASY_CLEAR", "CLEAR", "HARD_CLEAR", "EX_HARD_CLEAR", "FULL_COMBO", null]}}},
+    "chart": {
+      "type": "object",
+      "required": ["song_id", "title", "style", "difficulty", "level", "notes"],
+      "properties": {
+        "song_id": {"type": ["string", "null"], "pattern": "^[0-9a-f]{16}$"},
+        "title": {"$ref": "#/$defs/text"},
+        "style": {"$ref": "#/$defs/field", "properties": {"value": {"enum": ["SP", "DP", null]}}},
+        "difficulty": {"$ref": "#/$defs/field", "properties": {"value": {"enum": ["BEGINNER", "NORMAL", "HYPER", "ANOTHER", "LEGGENDARIA", null]}}},
+        "level": {"$ref": "#/$defs/field", "properties": {"value": {"type": ["integer", "null"], "minimum": 1, "maximum": 12}}},
+        "notes": {"$ref": "#/$defs/count"}
+      }
+    },
+    "best": {
+      "type": "object",
+      "required": ["score", "miss_count", "clear_type"],
+      "properties": {"score": {"$ref": "#/$defs/count"}, "miss_count": {"$ref": "#/$defs/count"}, "clear_type": {"$ref": "#/$defs/clear_type"}}
+    },
+    "screen": {
+      "required": ["capture_ready", "kind", "play_side"],
+      "properties": {"capture_ready": {"type": "boolean"}, "kind": {"enum": ["select", "result", null]}, "play_side": {"$ref": "#/$defs/play_side"}}
+    },
+    "select": {
+      "required": ["active"],
+      "if": {"properties": {"active": {"const": false}}},
+      "then": {"$ref": "#/$defs/inactive"},
+      "else": {
+        "required": ["play_side", "item", "chart", "best"],
+        "properties": {
+          "active": {"const": true}, "play_side": {"$ref": "#/$defs/play_side"}, "item": {"enum": ["song", "folder", null]},
+          "chart": {"anyOf": [{"$ref": "#/$defs/chart"}, {"type": "null"}]},
+          "best": {"anyOf": [{"$ref": "#/$defs/best"}, {"type": "null"}]}
+        }
+      }
+    },
+    "result": {
+      "required": ["active"],
+      "if": {"properties": {"active": {"const": false}}},
+      "then": {"$ref": "#/$defs/inactive"},
+      "else": {
+        "required": ["play_side", "chart", "score", "miss_count", "clear_type", "judge", "timing", "combo_break", "option", "best"],
+        "properties": {
+          "active": {"const": true}, "play_side": {"$ref": "#/$defs/play_side"}, "chart": {"$ref": "#/$defs/chart"},
+          "score": {"$ref": "#/$defs/count"}, "miss_count": {"$ref": "#/$defs/count"}, "clear_type": {"$ref": "#/$defs/clear_type"},
+          "judge": {"type": "object", "required": ["pgreat", "great", "good", "bad", "poor"], "additionalProperties": {"$ref": "#/$defs/count"}},
+          "timing": {"type": "object", "required": ["fast", "slow"], "additionalProperties": {"$ref": "#/$defs/count"}},
+          "combo_break": {"$ref": "#/$defs/count"}, "option": {"$ref": "#/$defs/text"}, "best": {"$ref": "#/$defs/best"}
+        }
+      }
+    }
+  }
+}

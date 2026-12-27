@@ -1,0 +1,40 @@
+{
+  "frame": [1920, 1080],
+  "screen_check": {
+    "anchors": {
+      "heading": [60, 60, 392, 42],
+      "play_style": [250, 195, 96, 14],
+      "information": [904, 964, 112, 13],
+      "decide": [254, 1000, 36, 22],
+      "option": [364, 992, 80, 20],
+      "end": [522, 992, 96, 20],
+      "keyboard": [702, 1040, 156, 22],
+      "mission": [930, 1040, 128, 22],
+      "item": [1120, 978, 40, 14],
+      "dj_name": [1668, 978, 76, 14]
+    },
+    "search": 48, "score_min": 0.6, "votes_min": 6, "tolerance": 2.0, "scale_range": [0.96, 1.04]
+  },
+  "side": {"box": [10, 957, 130, 13], "min": 0.7},
+  "score_data": {"box": [52, 806, 112, 14], "min": 0.6},
+  "song_count": {"box": [674, 470, 42, 22], "min": 0.6},
+  "play_mode": {"box": [54, 136, 52, 62], "min": 0.6, "margin_min": 0.1},
+  "digits": {"left": 208, "pitch": 22, "width": 24, "height": 20, "cells": 4, "min": 0.65, "margin_min": 0.08,
+             "top": {"best_score": 832, "best_miss": 860}},
+  "dash": {"box": [208, 860, 90, 20], "min": 0.7},
+  "clear": {"left": 62, "top": 886, "height": 22, "min": 0.7, "margin_min": 0.05, "hue_max": 12,
+            "widths": {"NO PLAY": 94, "FAILED": 78, "A-CLEAR": 154, "E-CLEAR": 132, "CLEAR": 70, "H-CLEAR": 135,
+                       "EXH-CLEAR": 168, "F-COMBO": 206}},
+  "difficulty": {
+    "tag": {"top": 614, "width": 100, "height": 20, "min": 0.65, "margin_min": 0.1},
+    "left": {"BEGINNER": 142, "NORMAL": 300, "HYPER": 458, "ANOTHER": 617, "LEGGENDARIA": 774}
+  },
+  "level": {
+    "min": 0.65, "margin_min": 0.1,
+    "scale": 1.15, "small_top": 514, "small_height": 56, "small_box": {"1": [48, 60], "2": [40, 86]}, "large_at": {"1": [53, 17], "2": [44, 17]},
+    "area": [-10, 495, 160, 90]
+  },
+  "list_level": {"box": [1250, 526, 46, 30], "min": 0.8, "margin_min": 0.02},
+  "title": {"box": [1312, 526, 496, 30], "min": 0.75, "margin_min": 0.1, "part_min": 0.7},
+  "ocr": {"title": [1312, 524, 496, 34], "artist": [150, 420, 720, 34]}
+}

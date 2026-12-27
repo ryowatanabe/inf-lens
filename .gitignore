@@ -1,0 +1,18 @@
+# 公開しないもの。ゲーム画面、個人のスコア、そこから作ったデータはすべて local/ に置く
+/local/
+# 作業の引き継ぎ用の控え
+/infinitas-handoff/
+
+# 置き間違えたときの備え（画像を公開するときは、ここに例外を足す）
+*.png
+*.jpg
+*.jpeg
+*.npz
+*.sqlite3
+*_score.csv
+
+__pycache__/
+.venv/
+build/
+dist/
+*.egg-info/
