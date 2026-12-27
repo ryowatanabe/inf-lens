@@ -11,7 +11,7 @@ import cv2
 
 
 class Recorder:
-    MAX_IMAGES = 400       # 1枚 2〜3MB。置き忘れてもディスクを使い切らないようにする
+    MAX_IMAGES = 2000      # 1枚 2〜3MB（全部で約5GB）。置き忘れてもディスクを使い切らないようにする
     OTHER_INTERVAL = 15.0  # others=True のとき、種類の分からない画面を残す間隔 (秒)
 
     def __init__(self, parent, others=False, clock=time.monotonic):

@@ -32,13 +32,14 @@ def least_similar(a, b, height, width=24):
     """2つの文字列の輪郭（1行に並べたもの）を狭い範囲ごとに比べ、最も似ていない範囲の一致度を返す。
 
     全体の一致度は、「海神」と「蛇神」のように一部の文字が同じ曲名でも高くなるため。
+    背景の模様だけの範囲は比べない。文字の輪郭は背景より強いので、いちばん強い所の半分を超えるかで見分ける。
     """
     a, b = a.reshape(height, -1), b.reshape(height, -1)  # 位置は合っていること
-    flat_a, flat_b = a.std() / 2, b.std() / 2
+    text = [t - t.min() > (t.max() - t.min()) / 2 for t in (a, b)]
     least = 1.0
     for x in range(0, a.shape[1] - width + 1, width // 2):
         p, q = a[:, x:x + width].reshape(1, -1), b[:, x:x + width].reshape(1, -1)
-        if p.std() > flat_a or q.std() > flat_b:  # どちらにも文字がない範囲は比べない
+        if max(t[:, x:x + width].mean() for t in text) > 0.03:  # どちらかに文字がある
             least = min(least, float((normalize(p) @ normalize(q).T)[0, 0]))
     return least
 

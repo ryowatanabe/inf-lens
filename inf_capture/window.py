@@ -3,6 +3,7 @@
 ほかのウィンドウに隠れていても取得できる。最小化している間は取得できない。
 """
 import ctypes
+import time
 from ctypes import wintypes
 
 import numpy as np
@@ -16,6 +17,11 @@ from winrt.windows.storage.streams import Buffer
 TITLE = 'beatmania IIDX INFINITAS'
 DWMWA_EXTENDED_FRAME_BOUNDS = 9
 MIN_SIZE = (640, 360)  # これより小さいウィンドウは、起動直後や最小化とみなす
+
+# たまっている画像は、前に受け取った直後のもの（枠が2枚で、受け取るまで次が入らない）。
+# 前回からこの秒数を超えていたら古いので、捨てて次の画像を待つ。画面に変化がなければ届かないので、待つ時間は限る。
+STALE_AFTER = 0.5
+FRESH_WAIT = 0.05
 
 user32 = ctypes.WinDLL('user32', use_last_error=True)
 dwmapi = ctypes.WinDLL('dwmapi')
@@ -39,6 +45,7 @@ class WindowSource:
         self.title = title
         self.device = create_direct3d11_device()
         self.hwnd = self.pool = self.session = self.item = self.latest = None
+        self.read_at = time.monotonic()
 
     def read(self):
         """最新の画像。画面に変化がなければ、前回と同じ配列をそのまま返す。"""
@@ -53,6 +60,9 @@ class WindowSource:
             self._newest_frame()
             return None
         frame = self._newest_frame()
+        if frame is not None and time.monotonic() - self.read_at > STALE_AFTER:
+            frame = self._fresh_frame(frame)
+        self.read_at = time.monotonic()
         if frame is not None:
             image = self._to_array(frame)
             if image is not None:
@@ -86,6 +96,17 @@ class WindowSource:
                 newest.close()
             newest = frame
         return newest
+
+    def _fresh_frame(self, old):
+        """次に届く画像。届かなければ、画面に変化がないので old のまま。"""
+        deadline = time.monotonic() + FRESH_WAIT
+        while time.monotonic() < deadline:
+            time.sleep(0.005)
+            frame = self._newest_frame()
+            if frame is not None:
+                old.close()
+                return frame
+        return old
 
     def _to_array(self, frame):
         with frame:

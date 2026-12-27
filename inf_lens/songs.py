@@ -11,13 +11,26 @@ from .matching import edge_image, normalize
 # OCRが取り違えやすい文字を同じものとして扱う
 CONFUSABLE = {ch: group[0] for group in ('l1i|!ー一c', '0oqd', '5s', '2z', 'yg', '」j', '丁t') for ch in group}
 
+# 字形が同じ、または左右が逆なだけの文字。OCRはアルファベットとして読む（ＴЁЯＲＡ、ΕΛΠΙΣ など）
+LOOKALIKE = str.maketrans('авекмнорстухіѕјяиєαβεηικμνορτυχζσλπ', 'abekmhopctyxisjrneabenikmvoptuxzsan')
+
 # 点数は0〜100。別の曲を答えないことを優先して決めた（experiments/evaluate_ocr.py）
 CONFIRM = {'title': 80, 'artist': 80, 'margin': 25}
 CANDIDATE = {'title': 75, 'artist': 70, 'margin': 25}
+# 曲名がほぼ完全に合い、2番目に似た曲名とこれだけ離れていれば、アーティスト名が同じ曲（連作など）があっても選ぶ
+NEARLY_EXACT = {'title': 95, 'margin': 12}
+# 確定には、読んだ文字数と曲名の文字数の差がこの割合以内であること。マスタにない「曲名 (○○ Ver.)」を
+# 「曲名」と確定しないため
+LENGTH_GAP = 0.15
+# 長い曲名は、アーティスト名が読めなくても、ほかの曲と大きく離れていれば保留で答える
+LONG_TITLE = {'length': 12, 'title': 85, 'margin': 25}
 
 
 def fold(text):
-    text = ''.join(unicodedata.normalize('NFKC', text).casefold().split())
+    text = unicodedata.normalize('NFKD', unicodedata.normalize('NFKC', text).casefold())
+    # アクセント記号だけを除く（濁点・半濁点は残す）
+    text = unicodedata.normalize('NFC', ''.join(ch for ch in text if not '\u0300' <= ch <= '\u036f'))
+    text = ''.join(text.split()).translate(LOOKALIKE)
     return ''.join(CONFUSABLE.get(ch, ch) for ch in text)
 
 
@@ -44,7 +57,8 @@ class SongMaster:
 
     def find(self, title_texts, artist_texts):
         """OCRの候補から曲を選び、(曲, 確定してよいか) を返す。決められなければ (None, False)。"""
-        title, artist = _score(title_texts, self._titles), _score(artist_texts, self._artists)
+        texts = [fold(t) for t in title_texts]
+        title, artist = _score(texts, self._titles), _score([fold(t) for t in artist_texts], self._artists)
         total = title + artist
         first, second = np.argsort(-total)[:2]
         margin = total[first] - total[second]
@@ -52,17 +66,42 @@ class SongMaster:
         # 曲名が1曲だけと完全に一致したときは、似た名前の曲があっても選ぶ
         exact = title[first] == 100 and (title == 100).sum() == 1
 
+        best, runner_up = np.argsort(-title)[:2]
+        gap = title[best] - title[runner_up]
+        nearly = first == best and title[best] >= NEARLY_EXACT['title'] and gap >= NEARLY_EXACT['margin']
+
         def meets(c):
-            return title[first] >= c['title'] and artist[first] >= c['artist'] and (exact or margin >= c['margin'])
-        if not meets(CANDIDATE):
-            return None, False
-        return self.songs[first], meets(CONFIRM)
+            return (title[first] >= c['title'] and artist[first] >= c['artist'] and
+                    (exact or nearly or margin >= c['margin']))
+        if meets(CANDIDATE):
+            return self.songs[first], bool(meets(CONFIRM) and self._same_length(texts, first))
+        if (len(self._titles[best]) >= LONG_TITLE['length'] and title[best] >= LONG_TITLE['title'] and
+                gap >= LONG_TITLE['margin'] and
+                # 曲名より長く読めた文字があれば、マスタにない「曲名 -○○ REMIX-」かもしれない
+                max(map(len, texts)) <= len(self._titles[best]) * (1 + LENGTH_GAP)):
+            return self.songs[best], False
+        return None, False
+
+    def artist_matches(self, title, artist_texts):
+        """曲名の分かっている曲のアーティスト名が、OCRの候補と合うか。もっとよく合う別のアーティストがいれば合わないとする。"""
+        index = next((i for i, s in enumerate(self.songs) if s['title'] == title), None)
+        if index is None:
+            return False
+        scores = _score([fold(t) for t in artist_texts], self._artists)
+        return bool(scores[index] >= CONFIRM['artist'] and
+                    all(self._artists[i] == self._artists[index] for i in np.flatnonzero(scores >= scores[index])))
+
+    def _same_length(self, texts, index):
+        key = self._titles[index]
+        read = max(texts, key=lambda t: fuzz.ratio(t, key))
+        return abs(len(read) - len(key)) <= LENGTH_GAP * max(len(read), len(key))
 
 
 def _score(texts, keys):
+    """texts と keys は fold() 済みのもの。"""
     if not texts:
         return np.zeros(len(keys))
-    return process.cdist([fold(t) for t in texts], keys, scorer=fuzz.ratio).max(0)
+    return process.cdist(texts, keys, scorer=fuzz.ratio).max(0)
 
 
 def same_text(a, b, width=24, minimum=0.9):
@@ -90,18 +129,25 @@ class SongFinder:
     def __init__(self, master, ocr):
         self.master, self.ocr = master, ocr
         self._image, self._found, self._tries = None, (None, False), 0
+        self._artist_reads = []  # 読み直した回ごとの、アーティスト名の候補
 
     def find(self, title_image, *artist_images):
         """artist_images: 同じアーティスト名の画像。前処理の違うものを複数渡せる。"""
         # 連続した画面で同じ曲が続く間は、時間のかかるOCRを省く
         if self._image is None or not same_text(self._image, title_image):
             self._image, self._found, self._tries = title_image.copy(), (None, False), 0
+            self._artist_reads = []
         self._tries += 1
         if not self._found[1] and self._tries in self.TRY_AT:
             found = self._read(title_image, artist_images)
             if found[0] is not None:
                 self._found = found
         return self._found
+
+    def artist_matches(self, title):
+        """直前の find で読んだアーティスト名が、曲名 title の曲と合うか。曲名を画像照合で決めたときの裏付けに使う。"""
+        # 表示の途中では前の曲のアーティスト名が混ざりうるので、回ごとに確かめる
+        return any(self.master.artist_matches(title, texts) for texts in self._artist_reads)
 
     def _read(self, title_image, artist_images):
         """確定できるまで、拡大率を変えて読み足す。"""
@@ -114,4 +160,5 @@ class SongFinder:
                 best = found
             if found[1]:
                 break
+        self._artist_reads.append(artists)
         return best

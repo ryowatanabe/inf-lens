@@ -25,6 +25,7 @@ from .recorder import Recorder
 from .server import HOST, PATH, PORT, ApiServer
 
 BELOW_NORMAL_PRIORITY_CLASS = 0x4000
+PLAYING_AFTER = 3.0  # リザルトでも選曲でもない画面がこの秒数続いたら、プレー中とみなす
 
 
 MARK = {'confirmed': '', 'pending': '?', 'unknown': ''}
@@ -60,6 +61,7 @@ class Recognizer:
     def __init__(self, make_source, reader, session=None, clock=time.monotonic):
         self.make_source, self.reader, self.session, self.clock = make_source, reader, session or Session(), clock
         self.source = self.frame = self.screen = None
+        self.other_since = None  # リザルトでも選曲でもない画面が始まった時刻
 
     def step(self):
         """画面を1回読み、配信してよい状態の Screen（取得できていなければ None）を返す。"""
@@ -71,7 +73,17 @@ class Recognizer:
         elif frame is not self.frame:
             self.screen = self.reader.read(frame)
         self.frame = frame  # 画面に変化がなければ、前の結果をそのまま使う
-        return self.session.update(self.screen, self.clock())
+        now = self.clock()
+        if self.screen is None or self.screen.kind is not None:
+            self.other_since = None
+        elif self.other_since is None:
+            self.other_since = now
+        return self.session.update(self.screen, now)
+
+    @property
+    def playing(self):
+        """プレー中とみなすか。読み込み中やメニューなど、読むもののない画面も含む。"""
+        return self.other_since is not None and self.clock() - self.other_since >= PLAYING_AFTER
 
     def close(self):
         if self.source is not None:
@@ -79,8 +91,8 @@ class Recognizer:
             self.source = None
 
 
-async def run(recognizer, server, interval, log=None, recorder=None):
-    """読み取りを繰り返し、変化を配信する。"""
+async def run(recognizer, server, interval, log=None, recorder=None, play_interval=0):
+    """読み取りを繰り返し、変化を配信する。プレー中は play_interval まで間隔を広げる。"""
     loop = asyncio.get_running_loop()
     with ThreadPoolExecutor(1) as thread:  # 認識の間も、配信は止めない
         try:
@@ -99,7 +111,8 @@ async def run(recognizer, server, interval, log=None, recorder=None):
                     log(message)
                 if recorder:
                     await loop.run_in_executor(thread, recorder.add, recognizer.frame, messages)
-                await asyncio.sleep(max(0.01, interval - (loop.time() - started)))
+                wait = max(interval, play_interval) if recognizer.playing else interval
+                await asyncio.sleep(max(0.01, wait - (loop.time() - started)))
         finally:
             await asyncio.shield(loop.run_in_executor(thread, recognizer.close))
 
@@ -123,7 +136,8 @@ async def serve(args):
         recorder = Recorder(args.save, args.save_others) if args.save else None
         if recorder:
             print(f'読み取り結果と画像の保存先: {recorder.folder.resolve()}', flush=True)
-        await run(recognizer, server, args.interval, lambda m: print(detail(m), flush=True), recorder)
+        await run(recognizer, server, args.interval, lambda m: print(detail(m), flush=True), recorder,
+                  args.play_interval)
 
 
 def main():
@@ -135,7 +149,9 @@ def main():
     p.add_argument('--save-others', action='store_true',
                    help='--save で、プレー中などほかの画面も15秒ごとに残す（リザルトの見逃しを調べるとき）')
     p.add_argument('--window', help='読むウィンドウのタイトル（完全一致）。省略するとINFINITAS')
-    p.add_argument('--interval', type=positive, default=0.2, help='画面を読む間隔（秒）')
+    p.add_argument('--interval', type=positive, default=0.2, help='画面を読む間隔（秒）。既定は0.2')
+    p.add_argument('--play-interval', type=positive, default=1.0,
+                   help='プレー中に画面を読む間隔（秒）。既定は1。--interval より短くはならない')
     p.add_argument('--port', type=int, default=PORT)
     p.add_argument('--allow-origin', action='append', default=[], metavar='ORIGIN',
                    help='接続を許すWebページ（例 http://localhost:5173）。複数指定できる')

@@ -13,8 +13,8 @@ from inf_lens.__main__ import SONGS, TEMPLATES  # noqa: E402
 from inf_lens.result import (ResultReader, add_titles, apply_checks, check_charts, load_layout,  # noqa: E402
                              load_templates, pick_titles, split_option, split_titles)
 from inf_lens.screen import add_anchor_templates, align, fit_frame, locate  # noqa: E402
-from inf_lens.select import _choose  # noqa: E402
-from inf_lens.songs import SongMaster, load_songs  # noqa: E402
+from inf_lens.select import _choose, hide_star  # noqa: E402
+from inf_lens.songs import SongFinder, SongMaster, fold, load_songs  # noqa: E402
 
 VALUES = dict(score=2096, pgreat=912, great=272, good=92, bad=5, poor=14, miss=19,
               fast=223, slow=141, best_score=2113, best_miss=13, combo_break=10, notes=1286)
@@ -161,6 +161,16 @@ class Matching(unittest.TestCase):
         self.assertGreater(least_similar(a.ravel(), a.ravel() * 0.5, 30), 0.99)
         self.assertLess(least_similar(a.ravel(), b.ravel(), 30), 0.5)
 
+    def test_background_pattern_is_not_compared(self):
+        rng = np.random.default_rng(4)
+        text = np.zeros((30, 240), np.float32)
+        text[:, :48] = rng.random((30, 48)) * 600
+        behind = text.copy()
+        behind[:, 96:] = rng.random((30, 144)) * 150  # 文字より弱い、背景の模様
+        self.assertGreater(least_similar(text.reshape(1, -1), behind.reshape(1, -1), 30), 0.9)
+        behind[:, 48:72] = rng.random((30, 24)) * 600  # 文字が1つ多い（「V」と「V2」）
+        self.assertLess(least_similar(text.reshape(1, -1), behind.reshape(1, -1), 30), 0.7)
+
     def test_flat_area_does_not_match(self):
         t = np.random.default_rng(0).random((1, 80), np.float32)
         t = (t - t.mean()) / np.linalg.norm(t - t.mean())
@@ -208,6 +218,14 @@ class Screen(unittest.TestCase):
 
 
 class SelectChoice(unittest.TestCase):
+    def test_star_over_the_title_is_hidden(self):
+        layout = load_layout('select')
+        frame = np.full((1080, 1920, 3), 40, np.uint8)
+        self.assertIs(hide_star(frame, layout), frame)
+        x, y, w, h = layout['star']['box']
+        frame[y + 5:y + h - 5, x + 5:x + w - 5] = (0, 195, 255)  # 黄色
+        self.assertTrue((hide_star(frame, layout) == 40).all())
+
     def test_choose_needs_height_and_margin(self):
         self.assertEqual(_choose({'6': 0.9, '8': 0.7}, 0.65, 0.1), '6')
         self.assertIsNone(_choose({'6': 0.9, '8': 0.85}, 0.65, 0.1))
@@ -236,6 +254,47 @@ class Songs(unittest.TestCase):
 
     def test_different_artist_is_not_accepted(self):
         self.assertEqual(self.MASTER.find(['Holy Snow'], ['Neulakyussra']), (None, False))
+
+    def test_lookalike_letters_and_accents(self):
+        self.assertEqual(fold('ＴЁЯＲＡ'), fold('TÉRRA'))
+        self.assertEqual(fold('ΕΛΠΙΣ')[0], 'e')
+        self.assertNotEqual(fold('ハ'), fold('バ'))
+        self.assertNotEqual(fold('ハ'), fold('パ'))
+
+    def test_version_missing_from_master_is_not_confirmed(self):
+        master = SongMaster([{'title': 'Timepiece phase II', 'artist': 'TAG'},
+                             {'title': 'Other Song', 'artist': 'Someone'}])
+        self.assertFalse(master.find(['Timepiece phase II (CN Ver.)'], ['TAG'])[1])
+        self.assertTrue(master.find(['Timepiece phase II'], ['TAG'])[1])
+
+    def test_long_title_without_artist_is_pending(self):
+        master = SongMaster([{'title': 'SOLID STATE SQUAD', 'artist': 'Someone'},
+                             {'title': 'Other Song', 'artist': 'Another'}])
+        song, sure = master.find(['SOLID STATE SQUAD'], ['??'])
+        self.assertEqual((song['title'], sure), ('SOLID STATE SQUAD', False))
+        self.assertIsNone(master.find(['SOLID STATE SQUAD -RISEN'], ['??'])[0])
+
+    def test_artist_supports_a_title_read_from_image(self):
+        master = SongMaster([{'title': 'V', 'artist': 'TAKA'}, {'title': 'V2', 'artist': 'TAKA'},
+                             {'title': '≡+≡', 'artist': 'Ryu☆'}, {'title': 'O/D*20', 'artist': 'Ryu*'}])
+        self.assertTrue(master.artist_matches('V', ['TAKA', 'E_TAKA']))
+        self.assertFalse(master.artist_matches('V', ['Nhato']))
+        self.assertFalse(master.artist_matches('V', []))
+        self.assertFalse(master.artist_matches('マスタにない曲', ['TAKA']))
+        self.assertFalse(master.artist_matches('≡+≡', ['Ryu*']))  # 別のアーティストのほうがよく合う
+
+    def test_artist_of_the_previous_song_is_not_used(self):
+        class Ocr:
+            def read(self, image, scale):
+                return ['TAKA'] if image is artist else []
+        artist, finder = np.zeros((34, 720, 3), np.uint8), None
+        finder = SongFinder(SongMaster([{'title': 'V', 'artist': 'TAKA'}, {'title': 'I', 'artist': '黒魔'}]), Ocr())
+        first = np.zeros((34, 200, 3), np.uint8)
+        first[8:26, 20:60] = 255
+        finder.find(first, artist)
+        self.assertTrue(finder.artist_matches('V'))
+        finder.find(first[:, ::-1].copy(), np.zeros((34, 720, 3), np.uint8))
+        self.assertFalse(finder.artist_matches('V'))
 
     def test_nothing_read(self):
         self.assertEqual(self.MASTER.find([], []), (None, False))

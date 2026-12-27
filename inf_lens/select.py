@@ -68,6 +68,7 @@ class SelectReader:
         return Reading()
 
     def _title(self, frame):
+        frame = hide_star(frame, self.layout)
         if self.song_finder is not None:
             title, artist = (frame[y:y + h, x:x + w] for x, y, w, h in
                              (self.layout['ocr'][k] for k in ('title', 'artist')))
@@ -84,7 +85,11 @@ class SelectReader:
             row = rows[names.index(name)]
             if least_similar(row, cut_like(_edges(frame, x, y, w, h), PAD, PAD, w, h, row), h) < c['part_min']:
                 name = None
-        return _reading(name)
+        reading = _reading(name)
+        # 曲名の画像だけでは確かめられないので、別に読んだアーティスト名も合えば確定する
+        if name is not None and self.song_finder is not None and self.song_finder.artist_matches(name):
+            reading.checks.append('artist')
+        return reading
 
     def _play_mode(self, frame):
         c = self.layout['play_mode']
@@ -166,6 +171,20 @@ def _reading(value):
     return Reading() if value is None else Reading(value, PENDING)
 
 
+def hide_star(frame, layout):
+    """曲名に重なる、お気に入りの☆印を消した画像。印がなければ、元の画像をそのまま返す。"""
+    c = layout['star']
+    x, y, w, h = c['box']
+    hue, saturation, value = cv2.split(cv2.cvtColor(frame[y:y + h, x:x + w], cv2.COLOR_BGR2HSV))
+    if ((abs(hue.astype(int) - c['hue']) < 10) & (saturation > 150) & (value > 150)).sum() < c['pixels_min']:
+        return frame
+    out = frame.copy()
+    # 左右の端の色をつないで埋める
+    ratio = np.linspace(0, 1, w)[None, :, None]
+    out[y:y + h, x:x + w] = frame[y:y + h, x - 1:x] * (1 - ratio) + frame[y:y + h, x + w:x + w + 1] * ratio
+    return out
+
+
 def _trim(bgr):
     """右側の余白を除く。短い曲名は、余白が長いとOCRで読めない。"""
     columns = np.flatnonzero((bgr.max(2) > 140).sum(0) >= 2)
@@ -207,7 +226,7 @@ def build_select_templates(samples, layout):
             out.setdefault('song_count', _row(frame, *layout['song_count']['box']))
             continue
         out.setdefault('score_data', _row(frame, *layout['score_data']['box']))
-        titles.setdefault(label['title'], _row(frame, *layout['title']['box']))
+        titles.setdefault(label['title'], _row(hide_star(frame, layout), *layout['title']['box']))
         d, tag = label['difficulty'], layout['difficulty']['tag']
         x = layout['difficulty']['left'][d]
         out.setdefault('tag', _row(frame, x, tag['top'], tag['width'], tag['height']))

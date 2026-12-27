@@ -2,6 +2,7 @@ import asyncio
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -213,6 +214,47 @@ class Live(unittest.IsolatedAsyncioTestCase):
                 await task
         self.assertEqual([s.closed for s in made], [True, True])
         self.assertEqual(reader.count, 1)  # 同じ画像は読み直さない
+
+    async def test_reads_less_often_while_playing(self):
+        now, shown = [0.0], [NONE]
+
+        class Source:
+            def read(self):
+                return np.zeros((2, 2, 3), np.uint8)
+
+            def close(self):
+                pass
+
+        class Reader:
+            def read(self, image):
+                return shown[0]
+        r = Recognizer(Source, Reader(), clock=lambda: now[0])
+
+        def after(seconds, s):
+            now[0] += seconds
+            shown[0] = s
+            r.step()
+            return r.playing
+        self.assertFalse(after(0, NONE))
+        self.assertFalse(after(2.9, NONE))    # 曲の読み込みなど、短い間は変えない
+        self.assertTrue(after(0.2, NONE))
+        self.assertFalse(after(1, screen()))  # リザルトに気づいたら、すぐ戻す
+        self.assertFalse(after(1, NONE))
+
+        waits = []
+
+        async def sleep(seconds):
+            waits.append(seconds)
+            if len(waits) == 3:
+                raise asyncio.CancelledError
+        for playing, low, high in ((False, 0.1, 0.2), (True, 0.9, 1.0)):
+            waits.clear()
+            r.other_since = now[0] - 10 if playing else None
+            shown[0] = NONE if playing else screen()
+            async with ApiServer(Publisher('live', 'x'), port=0) as server:
+                with mock.patch('inf_api.live.asyncio.sleep', sleep), self.assertRaises(asyncio.CancelledError):
+                    await run(r, server, 0.2, play_interval=1.0)
+            self.assertTrue(all(low < w <= high for w in waits), waits)
 
 
 if __name__ == '__main__':
