@@ -337,8 +337,11 @@ def required_templates(layout, label):
     return names
 
 
-def build_templates(samples):
-    """samples: (画像, 正解) の並び。同じ見本は最初に現れたものを使う。両サイドで共通に使える。"""
+def build_templates(samples, partial=False):
+    """samples: (画像, 正解) の並び。同じ見本は最初に現れたものを使う。両サイドで共通に使える。
+
+    partial: 足りない見本があっても、そろったものだけを返す（merge_templates で、今ある見本に足すとき）。
+    """
     layouts = load_layouts()
     layout = layouts['2P']
     digits = {font: {} for font in (*layout['template_fields'], 'notes')}
@@ -375,14 +378,43 @@ def build_templates(samples):
                                                font['width'], font['height'])
     for font, found in digits.items():
         if len(found) != 10:
+            if partial:
+                continue
             raise ValueError(f'{font}: 見本が足りません: {sorted(set("0123456789") - set(found))}')
         out[font] = np.stack([found[str(d)] for d in range(10)])
     for name in ('dash', 'label'):
-        if name not in out:
+        if name not in out and not partial:
             raise ValueError(f'見本が足りません: {name}')
     for name in ('modes', 'levels'):
-        out[name] = (list(out[name]), np.stack(list(out[name].values())))
+        out[name] = named_rows(out[name])
     out['titles'], out['charts'] = ([], None), {}
+    return out
+
+
+def named_rows(rows):
+    """{名前: 行} を (名前の一覧, 行を並べた配列) にする。"""
+    return (list(rows), np.stack(list(rows.values()))) if rows else ([], None)
+
+
+def merge_named(base, extra):
+    """(名前の一覧, 行を並べた配列) に、ない名前だけを足す。"""
+    if not base[0]:
+        return extra
+    new = [i for i, name in enumerate(extra[0]) if name not in base[0]]
+    return ([*base[0], *(extra[0][i] for i in new)], np.concatenate([base[1], extra[1][new]])) if new else base
+
+
+def merge_templates(base, extra):
+    """base にない見本だけを extra から足したもの。base にある見本は変えない。"""
+    out = dict(base)
+    for key, value in extra.items():
+        if key not in out:
+            out[key] = value
+        elif isinstance(value, dict):
+            out[key] = merge_templates(out[key], value)
+        elif isinstance(value, (list, tuple)) and len(value) == 2 and isinstance(value[0], list) \
+                and (value[1] is None or isinstance(value[1], np.ndarray)):
+            out[key] = merge_named(out[key], value)
     return out
 
 
@@ -390,14 +422,13 @@ def register_titles(templates, samples, layout=None):
     """曲名の画像と、譜面ごとのレベル・ノーツ数を登録する。samples は確認済みの正解だけを渡す。"""
     layout = layout or load_layout()
     x0, y0, x1, y1 = layout['chart']['roi']
-    names, rows, charts = [], [], {}
+    rows, charts = {}, {}
     for frame, label in samples:
-        if label['title'] not in names:
-            names.append(label['title'])
-            rows.append(title_template(edge_image(frame[y0:y1, x0:x1]), layout))
+        if label['title'] not in rows:
+            rows[label['title']] = title_template(edge_image(frame[y0:y1, x0:x1]), layout)
         charts['|'.join(label[k] for k in ('title', 'play_mode', 'difficulty'))] = \
             (int(label['level']), int(label['notes']))
-    templates['titles'], templates['charts'] = (names, np.stack(rows)), charts
+    templates['titles'], templates['charts'] = named_rows(rows), charts
 
 
 def split_titles(templates):
@@ -423,10 +454,11 @@ def pick_titles(titles, result, select):
 
 
 def add_titles(templates, titles):
-    """split_titles で分けたものを戻す。"""
-    templates['titles'], templates['charts'] = titles['titles'], titles['charts']
+    """split_titles で分けたものを足す。すでにある曲と譜面は変えない。"""
+    templates['titles'] = merge_named(templates['titles'], titles['titles'])
+    templates['charts'] = merge_templates(templates['charts'], titles['charts'])
     if 'select' in templates and 'select_titles' in titles:
-        templates['select']['titles'] = titles['select_titles']
+        templates['select']['titles'] = merge_named(templates['select']['titles'], titles['select_titles'])
 
 
 def _option_templates(edges, text, layout, out):

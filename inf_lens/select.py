@@ -223,8 +223,11 @@ def _hue(frame, box):
 
 # ---- 見本の作成 ----
 
-def build_select_templates(samples, layout):
-    """samples: (画像, 正解) の並び。正解の levels は、左の難易度から順に '-/5/9/11/-' の形。"""
+def build_select_templates(samples, layout, partial=False):
+    """samples: (画像, 正解) の並び。正解の levels は、左の難易度から順に '-/5/9/11/-' の形。
+
+    partial: result.build_templates と同じ。
+    """
     out = {'anchors': {}, 'modes': {}, 'clears': {}, 'list_levels': {}, 'levels': {}}
     digits, small, large, titles = {}, {}, {}, {}
     names = list(layout['difficulty']['left'])
@@ -256,11 +259,11 @@ def build_select_templates(samples, layout):
             if level != '-':
                 (large if name == d else small).setdefault(level, []).append(_level_image(frame, name, level, layout, name == d))
     missing = [k for k in ('side', 'score_data', 'song_count', 'tag', 'dash') if k not in out]
-    if missing:
+    if missing and not partial:
         raise ValueError(f'選曲画面の見本が足りません: {missing}')
-    out['titles'] = (list(titles), np.stack(list(titles.values())))
+    out['titles'] = (list(titles), np.stack(list(titles.values()))) if titles else ([], None)
     order = sorted(digits)
-    out['digits'] = (order, normalize(np.stack([np.mean(digits[k], 0) for k in order])))
+    out['digits'] = (order, normalize(np.stack([np.mean(digits[k], 0) for k in order]))) if order else ([], None)
     # 選んでいない難易度の数字を拡大したものと、選んでいる数字そのものの、両方を見本にする
     for group in (small, large):
         for level, images in group.items():

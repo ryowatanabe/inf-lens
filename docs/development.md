@@ -18,7 +18,7 @@ Windows 11、Python 3.13を推奨。曲名を読むには、Windowsに日本語�
 
 ## 手元のデータ（`local/`）
 
-ゲーム画面、個人のスコア、公式CSV、曲名の画像は**公開しない**。すべて `local/` に置く。`local/` はコミットされない。
+ゲーム画面、個人のスコア、公式CSVは**公開しない**。すべて `local/` に置く。`local/` はコミットされない。
 公開するのは、実行に必要な `data/` の2つのファイルだけ（次の節）。
 
 ```text
@@ -28,8 +28,6 @@ local/
     labels.csv                  リザルト画面の正解
     select_labels.csv           選曲画面の正解
     *_score.csv                 公式サイトのスコアCSV
-  data/
-    titles.npz                  登録した曲名の画像と譜面（なくても動く）
   recordings/                   本物のゲームを読んだ記録
 ```
 
@@ -46,12 +44,43 @@ select_labels.csv  file,side,title,play_mode,difficulty,level,levels,best_score,
 
 ```powershell
 python -m inf_lens songs 公式CSV          # data/songs.json を作る
-python -m inf_lens build local/samples   # data/templates.npz と local/data/titles.npz を作る（約20秒。songs の後に行う）
+python -m inf_lens build local/samples   # 足りない見本を data/templates.npz に足す（songs の後に行う）
 ```
 
+- `build` は**今ある見本を変えず、足りないものだけを足す**。手元の画像が1枚だけでもよく、リザルトと選曲画面の片方だけでもよい。
 - `data/templates.npz` に入るのは、数字、固定の語、画面の見出しと、**OCRで曲名を確定できなかった曲だけ**の曲名の輪郭と譜面。`build` が画像を実際に読んで選ぶ。
-- 登録した全曲の分は、公開しない `local/data/titles.npz` に入る。あれば使い、登録した曲を速く読める。
 - 見本の種類を足したら、コミットする前に `data/templates.npz` の中身を見て、DJ NAMEなど余計なものが写っていないことを確かめる。
+
+### 読めない曲を足す手順
+
+1. 最新の `main` を取り込む。
+2. 読めなかった画面の画像と正解を `local/samples/` に置く（上の「手元のデータ」）。
+3. `build` を実行し、「足した見本」に目的の曲だけがあることを確かめる。「注意」が出たら、次の表のとおりにする。
+4. テストと評価（次の節）を行い、`data/templates.npz` をコミットする。
+
+| 注意の表示 | 意味と対応 |
+|---|---|
+| 見分けにくいので、同梱しません | 登録済みの曲と輪郭が似すぎていて、足すと両方とも読めなくなるおそれがある。その曲は足されない |
+| 登録済みの譜面と違います | レベルかノーツ数が登録済みの値と違い、登録済みの値が残る。まず手元の正解を見直す。登録済みのほうが誤りなら `rebuild` で直す |
+
+見分けにくさを調べるのは曲名だけ。レベルやオプションの語などを足したときは、今まで読めていた画像が読めることを評価で確かめる。
+
+**`templates.npz` が競合したとき:** バイナリなので、gitでは統合できない。`main` の版を採用してから、`build` をやり直す。
+
+```powershell
+git checkout origin/main -- data/templates.npz
+```
+
+### 見本を作り直す
+
+見本の形式を変えたときや、登録の誤りを直すとき、OCRで読めるようになった曲を外すときは、`build` の代わりに `rebuild` を使う。
+
+```powershell
+python -m inf_lens rebuild local/samples
+```
+
+- 手元に画像のある見本を作り直し、**画像のない見本（ほかの人が足した曲など）はそのまま残す**。残したものは画面に表示する。
+- 既存の見本が変わるので、画像を多く持つ人が行い、評価で確かめる。形式を変えるときは、残した見本が新しい形式に合うかも確かめる。
 
 ## テストと評価
 

@@ -13,8 +13,9 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from inf_lens.__main__ import recognition_templates, song_finder  # noqa: E402
+from inf_lens.__main__ import TEMPLATES, song_finder  # noqa: E402
 from inf_lens.reader import Screen, ScreenReader  # noqa: E402
+from inf_lens.result import load_templates  # noqa: E402
 from inf_lens.samples import load_image, load_labels  # noqa: E402
 from inf_lens.screen import Location  # noqa: E402
 from inf_lens.session import Session  # noqa: E402
@@ -33,7 +34,7 @@ def work(args):
     root, part = args
     cv2.setNumThreads(1)
     labels = (load_labels(root) + load_labels(root, 'select_labels.csv'))[part::WORKERS]
-    reader, session = ScreenReader(recognition_templates(), song_finder()), Session()
+    reader, session = ScreenReader(load_templates(TEMPLATES), song_finder()), Session()
     now, out = 0.0, []
     for label in labels:
         img = load_image(root / label['file'])

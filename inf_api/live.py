@@ -14,9 +14,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 
-from inf_lens.__main__ import RECORDINGS, recognition_templates, song_finder
+from inf_lens.__main__ import RECORDINGS, TEMPLATES, song_finder
 from inf_lens.reader import ScreenReader
-from inf_lens.result import load_layout
+from inf_lens.result import load_layout, load_templates
 from inf_lens.session import Session
 
 from .events import Publisher, screen_events
@@ -129,7 +129,7 @@ async def serve(args):
     finder = song_finder()
     if finder is None:
         print('曲名の一覧 (data/songs.json) がないので、曲名は不明になります', file=sys.stderr)
-    recognizer = Recognizer(make_source, ScreenReader(recognition_templates(), finder))
+    recognizer = Recognizer(make_source, ScreenReader(load_templates(TEMPLATES), finder))
     publisher = Publisher('mock' if args.images else 'live', load_layout()['layout_version'])
     async with ApiServer(publisher, args.port, args.allow_origin) as server:
         print(f'ws://{HOST}:{server.port}{PATH} で配信中（表示の確認: http://{HOST}:{server.port}/ 、終了: Ctrl+C）', flush=True)
