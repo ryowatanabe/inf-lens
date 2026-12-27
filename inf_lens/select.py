@@ -76,6 +76,8 @@ class SelectReader:
                 return Reading(song['title'], PENDING, ['artist'] if sure else [], note='ocr')
         # OCRで決められない曲は、登録済みの曲名の画像と照合する
         c, (names, rows) = self.layout['title'], self.templates['titles']
+        if not names:
+            return Reading()
         name = _choose(dict(zip(names, map(float, _score(frame, c['box'], rows)))), c['min'], c['margin_min'])
         if name is not None:
             x, y, w, h = c['box']

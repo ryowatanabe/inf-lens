@@ -386,6 +386,23 @@ def register_titles(templates, samples, layout=None):
     templates['titles'], templates['charts'] = (names, np.stack(rows)), charts
 
 
+def split_titles(templates):
+    """曲名の画像と、登録した譜面を templates から取り除いて返す。公開する見本に残さないために使う。"""
+    out = {'titles': templates['titles'], 'charts': templates['charts']}
+    templates['titles'], templates['charts'] = ([], None), {}
+    if 'select' in templates:
+        out['select_titles'] = templates['select']['titles']
+        templates['select']['titles'] = ([], None)
+    return out
+
+
+def add_titles(templates, titles):
+    """split_titles で分けたものを戻す。"""
+    templates['titles'], templates['charts'] = titles['titles'], titles['charts']
+    if 'select' in templates and 'select_titles' in titles:
+        templates['select']['titles'] = titles['select_titles']
+
+
 def _option_templates(edges, text, layout, out):
     o = layout['option']
     ox, oy = layout['roi'][:2]

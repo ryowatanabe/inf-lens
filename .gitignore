@@ -11,6 +11,9 @@
 *.sqlite3
 *_score.csv
 
+# 実行に必要なので同梱する見本（data/README.md）
+!/data/templates.npz
+
 __pycache__/
 .venv/
 build/

@@ -9,10 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from inf_lens.clear import check_clears  # noqa: E402
 from inf_lens.matching import least_similar, match  # noqa: E402
 from inf_lens.reading import CONFIRMED, PENDING, Reading, update_status  # noqa: E402
-from inf_lens.result import ResultReader, apply_checks, check_charts, load_layout, split_option  # noqa: E402
+from inf_lens.__main__ import SONGS, TEMPLATES  # noqa: E402
+from inf_lens.result import (ResultReader, add_titles, apply_checks, check_charts, load_layout,  # noqa: E402
+                             load_templates, split_option, split_titles)
 from inf_lens.screen import add_anchor_templates, align, fit_frame, locate  # noqa: E402
 from inf_lens.select import _choose  # noqa: E402
-from inf_lens.songs import SongMaster  # noqa: E402
+from inf_lens.songs import SongMaster, load_songs  # noqa: E402
 
 VALUES = dict(score=2096, pgreat=912, great=272, good=92, bad=5, poor=14, miss=19,
               fast=223, slow=141, best_score=2113, best_miss=13, combo_break=10, notes=1286)
@@ -65,6 +67,29 @@ class Charts(unittest.TestCase):
     def test_mismatch_or_unregistered_is_pending(self):
         for change in ({'notes': 1288}, {'level': 11}, {'title': 'ANCHOR'}, {'difficulty': 'HYPER'}):
             self.assertEqual(self.read(**change), {PENDING}, change)
+
+
+class BundledData(unittest.TestCase):
+    """公開する data/ に、公開しないものが混ざっていないこと。"""
+
+    def test_templates_have_no_song_titles(self):
+        t = load_templates(TEMPLATES)
+        self.assertEqual((t['titles'], t['charts']), ([[], None], {}))
+        self.assertEqual(t['select']['titles'], [[], None])
+
+    def test_songs_have_only_title_and_artist(self):
+        songs = load_songs(SONGS)
+        self.assertGreater(len(songs), 1000)
+        self.assertEqual({tuple(s) for s in songs}, {('title', 'artist')})
+
+    def test_split_titles_can_be_added_back(self):
+        def make():
+            return {'titles': (['A'], 1), 'charts': {'A|SP|HYPER': (8, 900)}, 'select': {'titles': (['B'], 2)}}
+        t = make()
+        titles = split_titles(t)
+        self.assertEqual((t['titles'], t['charts'], t['select']['titles']), (([], None), {}, ([], None)))
+        add_titles(t, titles)
+        self.assertEqual(t, make())
 
 
 class TitleConflict(unittest.TestCase):

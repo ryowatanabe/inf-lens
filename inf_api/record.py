@@ -7,9 +7,8 @@ python -m inf_api.record 出力.jsonl 画像.png [画像.png …]
 import json
 import sys
 
-from inf_lens.__main__ import TEMPLATES, song_finder
+from inf_lens.__main__ import recognition_templates, song_finder
 from inf_lens.reader import ScreenReader
-from inf_lens.result import load_templates
 from inf_lens.samples import load_image
 
 from .events import screen_events
@@ -20,7 +19,7 @@ INTERVAL_MS = 2000
 def main(args):
     if len(args) < 2 or not args[0].endswith('.jsonl'):
         sys.exit(__doc__)
-    reader = ScreenReader(load_templates(TEMPLATES), song_finder())
+    reader = ScreenReader(recognition_templates(), song_finder())
     with open(args[0], 'w', encoding='utf-8', newline='\n') as f:
         for path in args[1:]:
             for n, (topic, data) in enumerate(screen_events(reader.read(load_image(path, any_size=True)))):

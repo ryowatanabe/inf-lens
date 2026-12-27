@@ -24,7 +24,7 @@ def fold(text):
 def import_official_csv(path):
     """公式のスコアCSVから曲の情報だけを取り出す。スコアや日時は読み捨てる。"""
     with open(path, encoding='utf-8-sig', newline='') as f:
-        return [{'title': r['タイトル'].strip(), 'artist': r['アーティスト'].strip(), 'version': r['バージョン'].strip()}
+        return [{'title': r['タイトル'].strip(), 'artist': r['アーティスト'].strip()}
                 for r in csv.DictReader(f)]
 
 

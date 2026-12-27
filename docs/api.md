@@ -31,7 +31,7 @@ python -m inf_api.mock local/recordings/session.jsonl
 
 ## 本物のサーバーを使う
 
-`python -m inf_lens build local/samples` で文字の見本を作ってから起動する。ゲームは後から起動してもよい。
+`python -m inf_api.live` で起動する。必要なデータは付属する。ゲームは後から起動してもよい。
 
 - ゲームのウィンドウがほかのウィンドウに隠れていても読める。**最小化している間は読めない**（`capture_ready` が `false` になる）。
 - 画面の縦横比は16:9。高さ720以上を推奨（それより小さいと、検算できない値は確定しない）。

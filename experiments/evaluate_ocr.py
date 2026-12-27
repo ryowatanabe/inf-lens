@@ -1,6 +1,6 @@
 """未登録の曲を、OCRと曲名マスタで読む部分の評価。
 
-使い方: python experiments/evaluate_ocr.py local/samples local/data/songs.json
+使い方: python experiments/evaluate_ocr.py local/samples data/songs.json
 
 正解の曲をマスタから抜いた場合（CSVにない曲に相当）に、別の曲名を答えないかも確かめる。
 """

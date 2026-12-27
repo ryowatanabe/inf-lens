@@ -12,6 +12,21 @@
 
 プレー中の画面とRANDOM配置は、まだ読まない。
 
+## 同梱データだけで読んだとき（2026-12-27）
+
+付属の `data/` だけで読んだ結果と、手元で曲名の画像も登録した結果（`local/data/titles.npz` あり）の比較。
+**この資料のほかの節は、曲名の画像も登録した状態での評価。**
+
+| 元画像 | 同梱データだけ | 曲名の画像も登録 |
+|---|---|---|
+| リザルト55枚の曲名 | 確定51、保留1、不明3 | 確定55 |
+| 選曲画面の38曲の曲名 | 確定33、保留2、不明3 | 確定33、保留5 |
+| リザルト1枚の時間（曲名のOCRを含む） | 約0.13秒 | 約0.07秒 |
+
+- 元画像、720p、JPEG50の3条件で、どちらも誤りは0件（保留を含む）。ただし、文字の見本は同じ画像から作っている。
+- 同梱データだけだと、プレイモード・レベル・ノーツ数は1枚では「保留」になる。同じ値が続けば確定する（「画面の取得と確定」）。
+- 不明になった曲: G59、V2、華爛漫 -Flowers-、Scripted Connection⇒ A mix、高高度降下低高度開傘、「お米の美味しい炊き方、…」。
+
 ## リザルトの読み取り（2026-12-27）
 
 `inf_lens/` に実装した。輝度の輪郭NCCを使い、座標としきい値は `inf_lens/data/result_2p.json` に分けた。
@@ -47,8 +62,8 @@
 - オプションの評価は、表示があるのは10枚だけで、見本用を除くとさらに少ない。
 
 ```bash
-python -m inf_lens build local/samples        # 見本を作る（local/data/templates.npz、公開しない）
-python -m inf_lens songs 公式CSV         # 曲名マスタを作る（local/data/songs.json、公開しない）
+python -m inf_lens build local/samples        # 見本を作る（data/templates.npz と、公開しない local/data/titles.npz）
+python -m inf_lens songs 公式CSV         # 曲名マスタを作る（data/songs.json）
 python -m inf_lens read 画像.png         # 読み取り結果をJSONで表示する
 python -m unittest discover tests       # 画像なしで動くテスト
 python experiments/evaluate_result.py local/samples   # 評価（1分前後）
@@ -97,7 +112,7 @@ python experiments/evaluate_screen.py local/samples   # 評価（約15秒）
 
 ## 曲名のOCRとマスタの照合（2026-12-27）
 
-- **曲名マスタ**: INFINITASの公式スコアCSV（DP、1,908曲）から、曲名・アーティスト・バージョンだけを取り出す。スコアや日時は使わない。
+- **曲名マスタ**: INFINITASの公式スコアCSV（DP、1,908曲）から、曲名とアーティスト名だけを取り出す。スコアや日時は使わない。
   CSVにはレベル、ノーツ数、曲のIDがない。ファイル名に利用者のIDが入り、中身も個人のスコアなので、CSVは公開しない。
 - **読み方**: 曲名とアーティスト名の部分を、Windows標準のOCRで別々に読む（日本語と英語、前処理2種類）。LとC、0とOなど取り違えやすい文字をそろえてから、全曲と照合する。
 - **確定**: 曲名80点以上、アーティスト名80点以上、合計で2位と25点差以上。**保留**: 曲名75点以上（下の表は55点のときの結果。「曲名の読み違いへの対策」で変更）、アーティスト名70点以上、差は同じ。それ以外は「不明」。
@@ -114,7 +129,7 @@ python experiments/evaluate_screen.py local/samples   # 評価（約15秒）
 - OCRを使うと1枚あたり約0.12秒かかる。登録済みの曲では使わない。
 
 ```bash
-python experiments/evaluate_ocr.py local/samples local/data/songs.json   # 評価（約20秒）
+python experiments/evaluate_ocr.py local/samples data/songs.json   # 評価（約20秒）
 ```
 
 ## 選曲画面の読み取り（2026-12-27）

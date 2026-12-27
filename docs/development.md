@@ -18,7 +18,8 @@ Windows 11、Python 3.13を推奨。曲名を読むには、Windowsに日本語�
 
 ## 手元のデータ（`local/`）
 
-ゲーム画面と個人のスコア、そこから作ったデータは**公開しない**。すべて `local/` に置く。`local/` はコミットされない。
+ゲーム画面、個人のスコア、公式CSV、曲名の画像は**公開しない**。すべて `local/` に置く。`local/` はコミットされない。
+公開するのは、実行に必要な `data/` の2つのファイルだけ（次の節）。
 
 ```text
 local/
@@ -28,8 +29,7 @@ local/
     select_labels.csv           選曲画面の正解
     *_score.csv                 公式サイトのスコアCSV
   data/
-    templates.npz               文字の見本。python -m inf_lens build local/samples で作る
-    songs.json                  曲名マスタ。python -m inf_lens songs 公式CSV で作る
+    titles.npz                  登録した曲名の画像と譜面（なくても動く）
   recordings/                   本物のゲームを読んだ記録
 ```
 
@@ -42,6 +42,17 @@ labels.csv         file,side,background,capture,game_version,title,difficulty,le
 select_labels.csv  file,side,title,play_mode,difficulty,level,levels,best_score,best_miss,best_clear
 ```
 
+## 同梱データ（`data/`）の更新
+
+```powershell
+python -m inf_lens build local/samples   # data/templates.npz と local/data/titles.npz を作る
+python -m inf_lens songs 公式CSV          # data/songs.json を作る
+```
+
+- `build` は、曲名の画像と登録した譜面を `local/data/titles.npz` に分ける。`data/templates.npz` に入るのは数字、固定の語、画面の見出しだけ。
+- `titles.npz` があると、登録した曲を速く確実に読める。なければ、OCRと曲名の一覧だけで読む。
+- 見本の種類を足したら、コミットする前に `data/templates.npz` の中身を見て、DJ NAMEや曲名が写っていないことを確かめる。
+
 ## テストと評価
 
 ```powershell
@@ -53,6 +64,6 @@ python experiments/evaluate_result.py local/samples   # リザルトの評価。
 
 ## 公開するときに守ること
 
-- `local/` の中身と、ゲーム画面の切り抜きをコミットしない。あとで消しても履歴に残る。
+- `local/` の中身と、ゲーム画面の切り抜きをコミットしない。例外は `data/` の2つのファイルだけ。あとで消しても履歴に残る。
 - ほかのツールのコード・辞書・見本を取り込まない。必要なら、ライセンスを確かめるか、作者に許可を得る。
 - ライブラリを足したら、ライセンスを確かめて [licenses.md](licenses.md) に書く。GPLのものは使わない。
