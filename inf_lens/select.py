@@ -92,13 +92,19 @@ class SelectReader:
         c, (names, rows) = self.layout['title'], self.templates['titles']
         if not names:
             return None
-        name = _choose(dict(zip(names, map(float, _score(frame, c['box'], rows)))), c['min'], c['margin_min'])
-        if name is not None:
-            x, y, w, h = c['box']
-            row = rows[names.index(name)]
-            if least_similar(row, cut_like(_edges(frame, x, y, w, h), PAD, PAD, w, h, row), h) < c['part_min']:
-                name = None
-        return name
+        x, y, w, h = c['box']
+        edges = _edges(frame, x, y, w, h)
+        scores = match(edges, PAD, PAD, w, h, rows)[0]
+
+        def same(i):
+            return least_similar(rows[i], cut_like(edges, PAD, PAD, w, h, rows[i]), h) >= c['part_min']
+        best = int(scores.argmax())
+        if scores[best] < c['min'] or not same(best):
+            return None
+        # 短い曲名は余白が多く、別の曲とも全体の一致度が高い（「朧」と「檄」など）。
+        # 次点との差が足りなくても、一部がはっきり違う曲なら、紛らわしいとはみなさない
+        rivals = np.flatnonzero(scores > scores[best] - c['margin_min'])
+        return None if any(i != best and same(i) for i in rivals) else names[best]
 
     def _play_mode(self, frame):
         c = self.layout['play_mode']

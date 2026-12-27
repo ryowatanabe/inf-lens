@@ -14,6 +14,10 @@ CONFUSABLE = {ch: group[0] for group in ('l1i|!ー一c', '0oqd', '5s', '2z', 'yg
 # 字形が同じ、または左右が逆なだけの文字。OCRはアルファベットとして読む（ＴЁЯＲＡ、ΕΛΠΙΣ など）
 LOOKALIKE = str.maketrans('авекмнорстухіѕјяиєαβεηικμνορτυχζσλπ', 'abekmhopctyxisjrneabenikmvoptuxzsan')
 
+# アーティスト名で無視する記号の違い。OCRは引用符をほとんど読めず、☆を「*」、×を「X」と読む。区別すると、
+# 「Ryu☆」が「Ryu*」に、「"HuΣeR" feat.…」が引用符のない別表記に負ける。曲の区別は曲名が受け持つ
+ARTIST_SYMBOLS = str.maketrans({**dict.fromkeys('"“”'), '☆': '*', '★': '*', '×': 'x'})
+
 # 点数は0〜100。別の曲を答えないことを優先して決めた（experiments/evaluate_ocr.py）
 CONFIRM = {'title': 80, 'artist': 80, 'margin': 25}
 CANDIDATE = {'title': 75, 'artist': 70, 'margin': 25}
@@ -32,6 +36,12 @@ def fold(text):
     text = unicodedata.normalize('NFC', ''.join(ch for ch in text if not '\u0300' <= ch <= '\u036f'))
     text = ''.join(text.split()).translate(LOOKALIKE)
     return ''.join(CONFUSABLE.get(ch, ch) for ch in text)
+
+
+def fold_artist(text):
+    # 濁点・半濁点は、小さい文字ではOCRが落としやすい（「弁士カンタビレオ」が「井士カンタヒレオ」になる）
+    text = unicodedata.normalize('NFKD', text.translate(ARTIST_SYMBOLS))
+    return fold(text.replace('\u3099', '').replace('\u309a', ''))
 
 
 def import_official_csv(path):
@@ -53,12 +63,12 @@ class SongMaster:
     def __init__(self, songs):
         self.songs = songs
         self._titles = [fold(s['title']) for s in songs]
-        self._artists = [fold(s['artist']) for s in songs]
+        self._artists = [fold_artist(s['artist']) for s in songs]
 
     def find(self, title_texts, artist_texts):
         """OCRの候補から曲を選び、(曲, 確定してよいか) を返す。決められなければ (None, False)。"""
         texts = [fold(t) for t in title_texts]
-        title, artist = _score(texts, self._titles), _score([fold(t) for t in artist_texts], self._artists)
+        title, artist = _score(texts, self._titles), _score([fold_artist(t) for t in artist_texts], self._artists)
         total = title + artist
         first, second = np.argsort(-total)[:2]
         margin = total[first] - total[second]
@@ -83,13 +93,22 @@ class SongMaster:
         return None, False
 
     def artist_matches(self, title, artist_texts):
-        """曲名の分かっている曲のアーティスト名が、OCRの候補と合うか。もっとよく合う別のアーティストがいれば合わないとする。"""
+        """曲名の分かっている曲のアーティスト名が、OCRの候補と合うか。もっとよく合う別のアーティストがいれば合わないとする。
+
+        ただし、「RoughSkreamZ feat.楽天斎」に対する「RoughSkreamZ」のように、名前の一部だけのアーティストは、
+        途中までしか読めなかった候補によく合ってしまう。より長く読めた候補でこのアーティストが勝てば、合うとする。
+        """
         index = next((i for i, s in enumerate(self.songs) if s['title'] == title), None)
         if index is None:
             return False
-        scores = _score([fold(t) for t in artist_texts], self._artists)
-        return bool(scores[index] >= CONFIRM['artist'] and
-                    all(self._artists[i] == self._artists[index] for i in np.flatnonzero(scores >= scores[index])))
+        own = self._artists[index]
+        rows = [_score([fold_artist(t)], self._artists) for t in artist_texts]
+        if not rows:
+            return False
+        best = np.max(rows, 0)
+        rivals = [i for i in np.flatnonzero(best >= best[index]) if self._artists[i] != own]
+        return all(self._artists[i] in own for i in rivals) and \
+            any(r[index] >= CONFIRM['artist'] and all(r[i] < r[index] for i in rivals) for r in rows)
 
     def title_matches(self, title, title_texts):
         """OCRの候補だけでも、曲名が title に最も近いといえるか。"""
@@ -106,7 +125,7 @@ class SongMaster:
 
 
 def _score(texts, keys):
-    """texts と keys は fold() 済みのもの。"""
+    """texts と keys は fold() か fold_artist() 済みのもの。"""
     if not texts:
         return np.zeros(len(keys))
     return process.cdist(texts, keys, scorer=fuzz.ratio).max(0)

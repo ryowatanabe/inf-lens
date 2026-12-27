@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .matching import match
+from .matching import cut_like, least_similar, match
 from .reader import ScreenReader
 from .reading import CONFIRMED
 from .result import (add_titles, build_templates, load_layout, load_templates, merge_templates, pick_titles,
@@ -97,6 +97,8 @@ def drop_similar(base, extra, layout):
     よく似た曲名を足すと、2位との差が足りなくなり、今まで読めていた曲が不明になるため。
     画像が劣化しても差が残るように、照合で必要な差の1.5倍を求める
     （見分けられている曲のうち、最も似ているのは選曲画面の「冥」と「禊」で、一致度0.82。必要な差は0.1）。
+    layout に distinct_max があれば、全体が似ていても、最も似ていない範囲の一致度がそれ以下の曲は、別の曲と見分けられる
+    とみなす（選曲画面の照合だけが、この範囲も使って次点を外す。照合での合格は part_min 以上なので、余裕を持たせる）。
     """
     w, h = layout['box'][2:]
     known = dict(zip(base[0], base[1])) if base[0] else {}
@@ -108,8 +110,13 @@ def drop_similar(base, extra, layout):
         if known:
             area = np.pad(extra[1][i].reshape(h, w), 2, mode='edge')
             scores = match(area, 2, 2, w, h, np.stack(list(known.values())))[0]
-            if scores.max() > 1 - 1.5 * layout['margin_min']:
-                dropped.append((name, list(known)[int(scores.argmax())]))
+            similar = [i for i in np.argsort(-scores) if scores[i] > 1 - 1.5 * layout['margin_min']]
+            if 'distinct_max' in layout:
+                rows = list(known.values())
+                similar = [i for i in similar if least_similar(
+                    rows[i], cut_like(area, 2, 2, w, h, rows[i]), h) > layout['distinct_max']]
+            if similar:
+                dropped.append((name, list(known)[similar[0]]))
                 continue
         known[name] = extra[1][i]
         kept.append(i)

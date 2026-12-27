@@ -156,6 +156,17 @@ class Similar(unittest.TestCase):
         kept, dropped = drop_similar((['A'], known[None]), (['A', "A'", 'B'], np.stack([known, near, other])), layout)
         self.assertEqual((kept[0], dropped), (['A', 'B'], [("A'", 'A')]))
 
+    def test_song_with_a_clearly_different_part_is_kept(self):
+        layout = {'box': [0, 0, 240, 30], 'margin_min': 0.1}
+        a = np.random.default_rng(0).random((30, 240)) * 600
+        b = a.copy()
+        b[:, :24] = np.random.default_rng(1).random((30, 24)) * 600
+        rows = np.stack([(x - x.mean()).ravel() / np.linalg.norm(x - x.mean()) for x in (a, b)])
+        self.assertEqual(drop_similar(([], None), (['A', 'B'], rows), layout)[1], [('B', 'A')])
+        self.assertEqual(drop_similar(([], None), (['A', 'B'], rows), {**layout, 'distinct_max': 0.65})[1], [])
+        same = np.stack([rows[0], rows[0]])
+        self.assertEqual(drop_similar(([], None), (['A', 'B'], same), {**layout, 'distinct_max': 0.65})[1], [('B', 'A')])
+
     def test_bundled_titles_are_distinguishable(self):
         t = load_templates(TEMPLATES)
         for titles, layout in ((t['titles'], load_layout()['chart']['title']),
