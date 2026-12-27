@@ -13,7 +13,7 @@ from inf_lens.__main__ import SONGS, TEMPLATES  # noqa: E402
 from inf_lens.result import (ResultReader, add_titles, apply_checks, check_charts, load_layout,  # noqa: E402
                              load_templates, pick_titles, split_option, split_titles)
 from inf_lens.screen import add_anchor_templates, align, fit_frame, locate  # noqa: E402
-from inf_lens.select import SelectReader, _choose, hide_star  # noqa: E402
+from inf_lens.select import SelectReader, _choose, _row, _score, hide_star  # noqa: E402
 from inf_lens.songs import SongFinder, SongMaster, fold, load_songs  # noqa: E402
 
 VALUES = dict(score=2096, pgreat=912, great=272, good=92, bad=5, poor=14, miss=19,
@@ -271,6 +271,37 @@ class SelectTitle(unittest.TestCase):
         self.assertIsNone(self.read((song, False), '冥')[0])
 
 
+class SelectTitleImage(unittest.TestCase):
+    """選曲画面の曲名の画像照合。余白の模様が同じで、全体の一致度が高い曲名どうしを見分ける。"""
+
+    def read(self, shown, *others):
+        layout = load_layout('select')
+        x, y, w, h = layout['title']['box']
+
+        def frame(seed):
+            out = np.zeros((1080, 1920, 3), np.uint8)
+            blocks = np.random.default_rng(9).integers(0, 2, (h // 3, 120), np.uint8) * 200
+            out[y:y + h, x + 60:x + 420] = np.kron(blocks, np.ones((3, 3), np.uint8))[:, :, None]
+            blocks = np.random.default_rng(seed).integers(0, 2, (h // 3, 12), np.uint8) * 200
+            out[y:y + h, x + 6:x + 42] = np.kron(blocks, np.ones((3, 3), np.uint8))[:, :, None]
+            return out
+        rows = np.stack([_row(frame(s), x, y, w, h) for s in others])
+        reader = SelectReader({'titles': ([str(s) for s in others], rows)}, layout)
+        scores = _score(frame(shown), layout['title']['box'], rows)
+        return reader._title_by_image(frame(shown)), scores, layout['title']
+
+    def test_rival_with_a_different_part_is_ignored(self):
+        name, scores, c = self.read(1, 1, 2)
+        self.assertLess(scores[0] - scores[1], c['margin_min'])
+        self.assertEqual(name, '1')
+
+    def test_unknown_or_identical_titles_are_not_answered(self):
+        name, scores, c = self.read(3, 1, 2)
+        self.assertGreater(scores.max(), c['min'])
+        self.assertIsNone(name)
+        self.assertIsNone(self.read(1, 1, 1)[0])
+
+
 class SelectChoice(unittest.TestCase):
     def test_star_over_the_title_is_hidden(self):
         layout = load_layout('select')
@@ -335,7 +366,31 @@ class Songs(unittest.TestCase):
         self.assertFalse(master.artist_matches('V', ['Nhato']))
         self.assertFalse(master.artist_matches('V', []))
         self.assertFalse(master.artist_matches('マスタにない曲', ['TAKA']))
-        self.assertFalse(master.artist_matches('≡+≡', ['Ryu*']))  # 別のアーティストのほうがよく合う
+        self.assertFalse(master.artist_matches('≡+≡', ['TAKA', 'Ryu']))  # 別のアーティストのほうがよく合う
+
+    def test_partly_read_artist_does_not_hide_a_full_reading(self):
+        master = SongMaster([{'title': '焱影', 'artist': 'RoughSkreamZ feat.楽天斎'},
+                             {'title': '別の曲', 'artist': 'RoughSkreamZ'}])
+        self.assertTrue(master.artist_matches('焱影', ['RoughSkreamZ', 'RoughSkreamZ feat. 斎']))
+        self.assertFalse(master.artist_matches('焱影', ['RoughSkreamZ']))
+
+    def test_dropped_voiced_marks_in_artist_are_ignored(self):
+        master = SongMaster([{'title': '音楽', 'artist': '弁士カンタビレオ'}, {'title': 'A', 'artist': 'vivi'}])
+        self.assertTrue(master.artist_matches('音楽', ['井 士 カ ン タ ヒ レ オ', 'v II']))
+        self.assertFalse(master.artist_matches('音楽', ['井 士 カ ン']))
+
+    def test_symbols_in_artist_are_ignored(self):
+        with_quotes, without = 'BEMANI Sound Team "HuΣeR" feat.Fernweh', 'BEMANI Sound Team HuΣeR feat.Fernweh'
+        master = SongMaster([{'title': '≡+≡', 'artist': 'Ryu☆'}, {'title': 'O/D*20', 'artist': 'Ryu*'},
+                             {'title': '逆月', 'artist': with_quotes}, {'title': '純真可憐デザイア', 'artist': without},
+                             {'title': 'Iris', 'artist': 'BEMANI Sound Team "HuΣeR" feat.紫村 花澄'}])
+        self.assertTrue(master.artist_matches('≡+≡', ['Ryu*']))  # OCRは☆を「*」と読む
+        self.assertTrue(master.artist_matches('逆月', ['BEMANI Sound Team HuEeR feat.Fernweh']))  # 引用符は読めない
+        self.assertFalse(master.artist_matches('Iris', ['BEMANI Sound Team HuEeR feat.Fernweh']))
+        self.assertTrue(SongMaster([{'title': '朧', 'artist': 'HHH×MM×ST'}]).artist_matches('朧', ['HHHXMMXST']))
+        # 同じ扱いになるアーティストの曲は、曲名で区別する
+        self.assertEqual(master.find(['O/D*20'], ['Ryu*'])[0]['title'], 'O/D*20')
+        self.assertIsNone(master.find(['??'], ['Ryu*'])[0])
 
     def test_title_text_supports_a_title_read_from_image(self):
         # 「朱雀」のような短いアーティスト名は、OCRで読めないことがある
