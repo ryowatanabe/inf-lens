@@ -3,7 +3,7 @@
 python -m inf_lens read 画像.png [画像.png …]   リザルト画面と選曲画面を読み、JSONで表示する
 
 同梱のデータ（data/）を作り直すとき:
-python -m inf_lens build local/samples         文字の見本を作る。曲名の画像は local/data/titles.npz に分ける
+python -m inf_lens build local/samples         文字の見本を作る。先に songs を実行しておく
 python -m inf_lens songs 公式CSV                曲名の一覧を作る
 """
 import json
@@ -12,8 +12,9 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .reader import ScreenReader
-from .result import (add_titles, build_templates, load_layout, load_templates, register_titles,
-                     save_templates, split_titles)
+from .reading import CONFIRMED
+from .result import (add_titles, build_templates, load_layout, load_templates, pick_titles,
+                     register_titles, save_templates, split_titles)
 from .samples import choose_images, load_image, load_labels
 from .select import build_select_templates
 
@@ -44,8 +45,21 @@ def song_finder():
     return SongFinder(SongMaster(load_songs(SONGS)), WindowsOcr())
 
 
+def hard_titles(templates, samples):
+    """曲名の画像がないと、曲名を確定できない曲。samples は (画像, 正解) の並び。"""
+    reader = ScreenReader(templates, song_finder())
+    out = set()
+    for frame, label in samples:
+        title = reader.read(frame).values.get('title')
+        if label['title'] and (title is None or title.status != CONFIRMED):
+            out.add(label['title'])
+    return out
+
+
 def main(args):
     if len(args) == 2 and args[0] == 'build':
+        if not SONGS.exists():
+            sys.exit('先に songs で曲名の一覧を作ってください')
         root, layout = Path(args[1]), load_layout()
         labels = load_labels(root)
         picked = choose_images(labels, layout)
@@ -58,11 +72,16 @@ def main(args):
             templates['select'] = build_select_templates(
                 ((load_image(root / r['file']), r) for r in select), load_layout('select'))
         titles = split_titles(templates)
+        # 同梱するのは、OCRでは確定できない曲の画像だけ。全曲分は手元に残す
+        hard = pick_titles(titles, hard_titles(templates, samples(range(len(labels)))), hard_titles(
+            templates, ((load_image(root / r['file']), r) for r in select)))
+        add_titles(templates, hard)
         for path, content in ((TEMPLATES, templates), (TITLES, titles)):
             path.parent.mkdir(parents=True, exist_ok=True)
             save_templates(path, content)
         print(f'{len(picked)}枚から文字の見本を作りました: {TEMPLATES}')
-        print(f'{len(titles["titles"][0])}曲の曲名の画像を登録しました（公開しない）: {TITLES}')
+        print(f'  曲名の画像も入れた曲: リザルト {hard["titles"][0]}、選曲 {hard.get("select_titles", [[]])[0]}')
+        print(f'手元の全曲の曲名の画像（公開しない）: {TITLES}')
         print(f'選曲画面の見本に{len(select)}枚を使いました')
     elif len(args) == 2 and args[0] == 'songs':
         from .songs import import_official_csv, save_songs

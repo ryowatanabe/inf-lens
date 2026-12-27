@@ -168,6 +168,17 @@ class Record(unittest.TestCase):
             self.assertEqual(sum(ms for ms, _, _ in rows), 4000)
             self.assertEqual(len(list(r.folder.glob('*.png'))), 2)
 
+    def test_other_screens_are_saved_only_when_asked(self):
+        frame = np.zeros((90, 160, 3), np.uint8)
+        for others, count in ((False, 0), (True, 2)):
+            with tempfile.TemporaryDirectory() as folder:
+                now = [0.0]
+                r = Recorder(folder, others, clock=lambda: now[0])
+                for _ in range(35):
+                    now[0] += 1
+                    r.add(frame, [])
+                self.assertEqual(len(list(r.folder.glob('*.png'))), count)
+
 
 class Live(unittest.IsolatedAsyncioTestCase):
     async def test_recovers_from_capture_error(self):

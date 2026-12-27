@@ -387,12 +387,24 @@ def register_titles(templates, samples, layout=None):
 
 
 def split_titles(templates):
-    """曲名の画像と、登録した譜面を templates から取り除いて返す。公開する見本に残さないために使う。"""
+    """曲名の画像と、登録した譜面を templates から取り除いて返す。"""
     out = {'titles': templates['titles'], 'charts': templates['charts']}
     templates['titles'], templates['charts'] = ([], None), {}
     if 'select' in templates:
         out['select_titles'] = templates['select']['titles']
         templates['select']['titles'] = ([], None)
+    return out
+
+
+def pick_titles(titles, result, select):
+    """split_titles で分けたものから、指定した曲だけを取り出す。result と select は、画面ごとの曲名の集合。"""
+    def pick(images, wanted):
+        rows = [i for i, name in enumerate(images[0]) if name in wanted]
+        return ([images[0][i] for i in rows], images[1][rows]) if rows else ([], None)
+    out = {'titles': pick(titles['titles'], result),
+           'charts': {k: v for k, v in titles['charts'].items() if k.rsplit('|', 2)[0] in result}}
+    if 'select_titles' in titles:
+        out['select_titles'] = pick(titles['select_titles'], select)
     return out
 
 

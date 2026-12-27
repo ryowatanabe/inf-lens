@@ -1,7 +1,7 @@
 """ゲーム画面を読み、結果を配信する本物のサーバー。
 
 python -m inf_api.live                       INFINITASのウィンドウを読む
-python -m inf_api.live --save               読み取り結果と画面の画像を local/recordings/play_日時/ に残す
+python -m inf_api.live --save               読み取り結果とリザルト・選曲の画像を local/recordings/play_日時/ に残す
 python -m inf_api.live --images 画像 [画像…]   画像ファイルを順番に読む（動作の確認用。模擬データとして配信する）
 
 """
@@ -120,7 +120,7 @@ async def serve(args):
     publisher = Publisher('mock' if args.images else 'live', load_layout()['layout_version'])
     async with ApiServer(publisher, args.port, args.allow_origin) as server:
         print(f'ws://{HOST}:{server.port}{PATH} で配信中（表示の確認: http://{HOST}:{server.port}/ 、終了: Ctrl+C）', flush=True)
-        recorder = Recorder(args.save) if args.save else None
+        recorder = Recorder(args.save, args.save_others) if args.save else None
         if recorder:
             print(f'読み取り結果と画像の保存先: {recorder.folder.resolve()}', flush=True)
         await run(recognizer, server, args.interval, lambda m: print(detail(m), flush=True), recorder)
@@ -131,13 +131,17 @@ def main():
     p.add_argument('--images', nargs='+', metavar='画像', help='ゲームの代わりに、画像ファイルを順番に読む')
     p.add_argument('--seconds', type=positive, default=3.0, help='--images で、1枚を見せる秒数')
     p.add_argument('--save', nargs='?', const=RECORDINGS, metavar='フォルダ',
-                   help='読み取り結果と画面の画像を残す。場所を省略すると local/recordings')
+                   help='読み取り結果と、リザルト・選曲の画像を残す。場所を省略すると local/recordings')
+    p.add_argument('--save-others', action='store_true',
+                   help='--save で、プレー中などほかの画面も15秒ごとに残す（リザルトの見逃しを調べるとき）')
     p.add_argument('--window', help='読むウィンドウのタイトル（完全一致）。省略するとINFINITAS')
     p.add_argument('--interval', type=positive, default=0.2, help='画面を読む間隔（秒）')
     p.add_argument('--port', type=int, default=PORT)
     p.add_argument('--allow-origin', action='append', default=[], metavar='ORIGIN',
                    help='接続を許すWebページ（例 http://localhost:5173）。複数指定できる')
     args = p.parse_args()
+    if args.save_others and not args.save:
+        p.error('--save-others は --save と一緒に使ってください')
     # ゲームの邪魔をしないように、優先度を下げ、同時に使うCPUを1つに抑える
     cv2.setNumThreads(1)
     kernel32 = ctypes.WinDLL('kernel32')

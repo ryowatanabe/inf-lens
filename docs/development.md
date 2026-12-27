@@ -45,13 +45,13 @@ select_labels.csv  file,side,title,play_mode,difficulty,level,levels,best_score,
 ## 同梱データ（`data/`）の更新
 
 ```powershell
-python -m inf_lens build local/samples   # data/templates.npz と local/data/titles.npz を作る
 python -m inf_lens songs 公式CSV          # data/songs.json を作る
+python -m inf_lens build local/samples   # data/templates.npz と local/data/titles.npz を作る（約20秒。songs の後に行う）
 ```
 
-- `build` は、曲名の画像と登録した譜面を `local/data/titles.npz` に分ける。`data/templates.npz` に入るのは数字、固定の語、画面の見出しだけ。
-- `titles.npz` があると、登録した曲を速く確実に読める。なければ、OCRと曲名の一覧だけで読む。
-- 見本の種類を足したら、コミットする前に `data/templates.npz` の中身を見て、DJ NAMEや曲名が写っていないことを確かめる。
+- `data/templates.npz` に入るのは、数字、固定の語、画面の見出しと、**OCRで曲名を確定できなかった曲だけ**の曲名の輪郭と譜面。`build` が画像を実際に読んで選ぶ。
+- 登録した全曲の分は、公開しない `local/data/titles.npz` に入る。あれば使い、登録した曲を速く読める。
+- 見本の種類を足したら、コミットする前に `data/templates.npz` の中身を見て、DJ NAMEなど余計なものが写っていないことを確かめる。
 
 ## テストと評価
 

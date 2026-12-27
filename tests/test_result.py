@@ -11,7 +11,7 @@ from inf_lens.matching import least_similar, match  # noqa: E402
 from inf_lens.reading import CONFIRMED, PENDING, Reading, update_status  # noqa: E402
 from inf_lens.__main__ import SONGS, TEMPLATES  # noqa: E402
 from inf_lens.result import (ResultReader, add_titles, apply_checks, check_charts, load_layout,  # noqa: E402
-                             load_templates, split_option, split_titles)
+                             load_templates, pick_titles, split_option, split_titles)
 from inf_lens.screen import add_anchor_templates, align, fit_frame, locate  # noqa: E402
 from inf_lens.select import _choose  # noqa: E402
 from inf_lens.songs import SongMaster, load_songs  # noqa: E402
@@ -72,10 +72,20 @@ class Charts(unittest.TestCase):
 class BundledData(unittest.TestCase):
     """公開する data/ に、公開しないものが混ざっていないこと。"""
 
-    def test_templates_have_no_song_titles(self):
+    def test_only_a_few_song_titles_are_bundled(self):
+        # 同梱するのは、OCRで確定できない曲だけ。全曲分が混ざったら気づけるようにする
         t = load_templates(TEMPLATES)
-        self.assertEqual((t['titles'], t['charts']), ([[], None], {}))
-        self.assertEqual(t['select']['titles'], [[], None])
+        names = t['titles'][0]
+        self.assertLess(len(names) + len(t['select']['titles'][0]), 30)
+        self.assertEqual({k.rsplit('|', 2)[0] for k in t['charts']} - set(names), set())
+
+    def test_pick_titles(self):
+        rows = np.arange(6).reshape(3, 2)
+        titles = {'titles': (['A', 'B', 'C'], rows), 'charts': {'A|SP|HYPER': (8, 900), 'C|D|DP|ANOTHER': (9, 1000)},
+                  'select_titles': (['A', 'B', 'C'], rows)}
+        t = pick_titles(titles, {'A'}, set())
+        self.assertEqual((t['titles'][0], t['titles'][1].tolist()), (['A'], [[0, 1]]))
+        self.assertEqual((t['charts'], t['select_titles']), ({'A|SP|HYPER': (8, 900)}, ([], None)))
 
     def test_songs_have_only_title_and_artist(self):
         songs = load_songs(SONGS)

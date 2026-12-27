@@ -1,6 +1,6 @@
 """実際のゲームで試した内容を、あとで照合できるように保存する。
 
-log.jsonl に配信した内容を、同じフォルダに画面の画像を残す。log.jsonl は模擬サーバーでそのまま再生できる。
+log.jsonl に配信した内容を、同じフォルダにリザルトと選曲の画像を残す。log.jsonl は模擬サーバーでそのまま再生できる。
 画像にはプレーヤー名やスコアが写るので、local/recordings/ など公開しない場所に置く。
 """
 import json
@@ -12,12 +12,13 @@ import cv2
 
 class Recorder:
     MAX_IMAGES = 400       # 1枚 2〜3MB。置き忘れてもディスクを使い切らないようにする
-    OTHER_INTERVAL = 15.0  # 種類の分からない画面を残す間隔 (秒)
+    OTHER_INTERVAL = 15.0  # others=True のとき、種類の分からない画面を残す間隔 (秒)
 
-    def __init__(self, parent, clock=time.monotonic):
+    def __init__(self, parent, others=False, clock=time.monotonic):
+        """others: リザルトでも選曲でもない画面（プレー中など）も残す。リザルトの見逃しを調べるときに使う。"""
         self.folder = Path(parent) / time.strftime('play_%Y%m%d_%H%M%S')
         self.folder.mkdir(parents=True)
-        self.clock, self.images = clock, 0
+        self.others, self.clock, self.images = others, clock, 0
         self.last = self.other_at = clock()
 
     def add(self, frame, messages):
@@ -26,8 +27,8 @@ class Recorder:
         name = None
         if frame is not None:
             reasons = [m['type'] for m in messages if _worth_image(m)]
-            if not reasons and now - self.other_at >= self.OTHER_INTERVAL:
-                reasons = ['other']  # リザルトを見逃していないかを、あとで調べるため
+            if self.others and not reasons and now - self.other_at >= self.OTHER_INTERVAL:
+                reasons = ['other']
             if reasons:
                 self.other_at = now
                 name = self._save(frame, reasons[0])
