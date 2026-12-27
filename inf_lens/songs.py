@@ -91,6 +91,14 @@ class SongMaster:
         return bool(scores[index] >= CONFIRM['artist'] and
                     all(self._artists[i] == self._artists[index] for i in np.flatnonzero(scores >= scores[index])))
 
+    def title_matches(self, title, title_texts):
+        """OCRの候補だけでも、曲名が title に最も近いといえるか。"""
+        texts = [fold(t) for t in title_texts]
+        scores = _score(texts, self._titles)
+        first, second = np.argsort(-scores)[:2]
+        return bool(self.songs[first]['title'] == title and scores[first] >= CONFIRM['title'] and
+                    scores[first] - scores[second] >= NEARLY_EXACT['margin'] and self._same_length(texts, first))
+
     def _same_length(self, texts, index):
         key = self._titles[index]
         read = max(texts, key=lambda t: fuzz.ratio(t, key))
@@ -129,14 +137,14 @@ class SongFinder:
     def __init__(self, master, ocr):
         self.master, self.ocr = master, ocr
         self._image, self._found, self._tries = None, (None, False), 0
-        self._artist_reads = []  # 読み直した回ごとの、アーティスト名の候補
+        self._reads = []  # 読み直した回ごとの、(曲名の候補, アーティスト名の候補)
 
     def find(self, title_image, *artist_images):
         """artist_images: 同じアーティスト名の画像。前処理の違うものを複数渡せる。"""
         # 連続した画面で同じ曲が続く間は、時間のかかるOCRを省く
         if self._image is None or not same_text(self._image, title_image):
             self._image, self._found, self._tries = title_image.copy(), (None, False), 0
-            self._artist_reads = []
+            self._reads = []
         self._tries += 1
         if not self._found[1] and self._tries in self.TRY_AT:
             found = self._read(title_image, artist_images)
@@ -144,10 +152,15 @@ class SongFinder:
                 self._found = found
         return self._found
 
-    def artist_matches(self, title):
-        """直前の find で読んだアーティスト名が、曲名 title の曲と合うか。曲名を画像照合で決めたときの裏付けに使う。"""
+    def support(self, title):
+        """画像照合で決めた曲名 title の裏付け。直前の find で読んだアーティスト名か曲名が合えば、その検査の名前を返す。"""
         # 表示の途中では前の曲のアーティスト名が混ざりうるので、回ごとに確かめる
-        return any(self.master.artist_matches(title, texts) for texts in self._artist_reads)
+        if any(self.master.artist_matches(title, artists) for _, artists in self._reads):
+            return ['artist']
+        # 「xi」「朱雀」のように、アーティスト名が短くて読めないとき
+        if any(self.master.title_matches(title, titles) for titles, _ in self._reads):
+            return ['title_ocr']
+        return []
 
     def _read(self, title_image, artist_images):
         """確定できるまで、拡大率を変えて読み足す。"""
@@ -160,5 +173,5 @@ class SongFinder:
                 best = found
             if found[1]:
                 break
-        self._artist_reads.append(artists)
+        self._reads.append((titles, artists))
         return best

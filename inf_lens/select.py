@@ -69,27 +69,36 @@ class SelectReader:
 
     def _title(self, frame):
         frame = hide_star(frame, self.layout)
+        by_ocr = Reading()
         if self.song_finder is not None:
             title, artist = (frame[y:y + h, x:x + w] for x, y, w, h in
                              (self.layout['ocr'][k] for k in ('title', 'artist')))
             song, sure = self.song_finder.find(_trim(title), artist, _white(artist))
             if song is not None:
-                return Reading(song['title'], PENDING, ['artist'] if sure else [], note='ocr')
-        # OCRで決められない曲は、登録済みの曲名の画像と照合する
+                by_ocr = Reading(song['title'], PENDING, ['artist'] if sure else [], note='ocr')
+        if by_ocr.checks:
+            return by_ocr
+        # OCRで確定できない曲は、登録済みの曲名の画像と照合する
+        name = self._title_by_image(frame)
+        if name is None:
+            return by_ocr
+        # 曲名の画像だけでは確かめられないので、OCRで読んだアーティスト名か曲名も合えば確定する
+        support = self.song_finder.support(name) if self.song_finder is not None else []
+        if not support and by_ocr.value not in (None, name):
+            return Reading()  # 画像とOCRが別の曲を指している。どちらとも決めない
+        return Reading(name, PENDING, support)
+
+    def _title_by_image(self, frame):
         c, (names, rows) = self.layout['title'], self.templates['titles']
         if not names:
-            return Reading()
+            return None
         name = _choose(dict(zip(names, map(float, _score(frame, c['box'], rows)))), c['min'], c['margin_min'])
         if name is not None:
             x, y, w, h = c['box']
             row = rows[names.index(name)]
             if least_similar(row, cut_like(_edges(frame, x, y, w, h), PAD, PAD, w, h, row), h) < c['part_min']:
                 name = None
-        reading = _reading(name)
-        # 曲名の画像だけでは確かめられないので、別に読んだアーティスト名も合えば確定する
-        if name is not None and self.song_finder is not None and self.song_finder.artist_matches(name):
-            reading.checks.append('artist')
-        return reading
+        return name
 
     def _play_mode(self, frame):
         c = self.layout['play_mode']

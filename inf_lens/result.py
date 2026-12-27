@@ -130,7 +130,7 @@ class ResultReader:
         if 'chart_db' in out['title'].failed:
             self._resolve_title(bgr, out)
         elif out['title'].value is not None and out['title'].note != 'ocr' and not out['title'].checks:
-            self._confirm_by_artist(bgr, out)
+            self._confirm_by_ocr(bgr, out)
         update_status(out)
 
     def _title_by_ocr(self, bgr):
@@ -140,15 +140,15 @@ class ResultReader:
         # 曲名とアーティスト名は別々に読むので、同じ曲を指せば検算になる
         return Reading() if song is None else Reading(song['title'], PENDING, ['artist'] if sure else [], note='ocr')
 
-    def _confirm_by_artist(self, bgr, out):
-        """画像で決めた曲名を、譜面が未登録で確かめられないとき、OCRで読んだアーティスト名で確かめる。"""
+    def _confirm_by_ocr(self, bgr, out):
+        """画像で決めた曲名を、譜面が未登録で確かめられないとき、OCRで読んだアーティスト名か曲名で確かめる。"""
         if self.song_finder is None:
             return
         again, title = self._title_by_ocr(bgr), out['title'].value
         if 'artist' in again.checks and again.value != title:
             out['title'] = Reading()  # OCRは別の曲を指している。どちらとも決めない
-        elif self.song_finder.artist_matches(title):
-            out['title'].checks.append('artist')
+        else:
+            out['title'].checks += self.song_finder.support(title)
 
     def _resolve_title(self, bgr, out):
         """登録済みの譜面と合わないとき、曲名とそれ以外のどちらが誤りかを、OCRで確かめる。"""

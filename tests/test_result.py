@@ -13,7 +13,7 @@ from inf_lens.__main__ import SONGS, TEMPLATES  # noqa: E402
 from inf_lens.result import (ResultReader, add_titles, apply_checks, check_charts, load_layout,  # noqa: E402
                              load_templates, pick_titles, split_option, split_titles)
 from inf_lens.screen import add_anchor_templates, align, fit_frame, locate  # noqa: E402
-from inf_lens.select import _choose, hide_star  # noqa: E402
+from inf_lens.select import SelectReader, _choose, hide_star  # noqa: E402
 from inf_lens.songs import SongFinder, SongMaster, fold, load_songs  # noqa: E402
 
 VALUES = dict(score=2096, pgreat=912, great=272, good=92, bad=5, poor=14, miss=19,
@@ -139,12 +139,12 @@ class TitleByImage(unittest.TestCase):
 
     def confirm(self, by_ocr, artist):
         class Finder:
-            def artist_matches(self, title):
-                return artist
+            def support(self, title):
+                return ['artist'] if artist else []
         reader = ResultReader.__new__(ResultReader)
         reader.song_finder, reader._title_by_ocr = Finder(), lambda bgr: by_ocr
         out = {'title': Reading('冥', PENDING)}
-        reader._confirm_by_artist(None, out)
+        reader._confirm_by_ocr(None, out)
         update_status(out)
         return out['title'].value, out['title'].status
 
@@ -246,6 +246,31 @@ class Screen(unittest.TestCase):
         self.assertIsNone(fit_frame(np.zeros((1080, 1360, 3), np.uint8), self.layout))
 
 
+class SelectTitle(unittest.TestCase):
+    """選曲画面の曲名。OCRと画像照合の結果を組み合わせる。"""
+
+    def read(self, by_ocr, by_image, support=()):
+        class Finder:
+            def find(self, *images):
+                return by_ocr
+
+            def support(self, title):
+                return list(support)
+        reader = SelectReader({}, load_layout('select'), Finder())
+        reader._title_by_image = lambda frame: by_image
+        out = {'title': reader._title(np.zeros((1080, 1920, 3), np.uint8))}
+        update_status(out)
+        return out['title'].value, out['title'].status
+
+    def test_image_and_ocr(self):
+        song = {'title': '摩天楼'}
+        self.assertEqual(self.read((song, True), '冥'), ('摩天楼', CONFIRMED))
+        self.assertEqual(self.read((song, False), None), ('摩天楼', PENDING))
+        self.assertEqual(self.read((song, False), '摩天楼', ['artist']), ('摩天楼', CONFIRMED))
+        self.assertEqual(self.read((None, False), '冥'), ('冥', PENDING))
+        self.assertIsNone(self.read((song, False), '冥')[0])
+
+
 class SelectChoice(unittest.TestCase):
     def test_star_over_the_title_is_hidden(self):
         layout = load_layout('select')
@@ -312,6 +337,14 @@ class Songs(unittest.TestCase):
         self.assertFalse(master.artist_matches('マスタにない曲', ['TAKA']))
         self.assertFalse(master.artist_matches('≡+≡', ['Ryu*']))  # 別のアーティストのほうがよく合う
 
+    def test_title_text_supports_a_title_read_from_image(self):
+        # 「朱雀」のような短いアーティスト名は、OCRで読めないことがある
+        master = SongMaster([{'title': 'CONTRACT', 'artist': '朱雀'}, {'title': '3y3s', 'artist': '青龍'},
+                             {'title': '3y3s(Long ver.)', 'artist': '青龍'}])
+        self.assertTrue(master.title_matches('CONTRACT', ['CONTRA-CT']))
+        self.assertFalse(master.title_matches('CONTRACT', []))
+        self.assertFalse(master.title_matches('3y3s', ['3y3s(Long ver.)']))
+
     def test_artist_of_the_previous_song_is_not_used(self):
         class Ocr:
             def read(self, image, scale):
@@ -321,9 +354,9 @@ class Songs(unittest.TestCase):
         first = np.zeros((34, 200, 3), np.uint8)
         first[8:26, 20:60] = 255
         finder.find(first, artist)
-        self.assertTrue(finder.artist_matches('V'))
+        self.assertEqual(finder.support('V'), ['artist'])
         finder.find(first[:, ::-1].copy(), np.zeros((34, 720, 3), np.uint8))
-        self.assertFalse(finder.artist_matches('V'))
+        self.assertEqual(finder.support('V'), [])
 
     def test_nothing_read(self):
         self.assertEqual(self.MASTER.find([], []), (None, False))
