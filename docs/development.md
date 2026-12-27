@@ -5,17 +5,14 @@
 Windows 11、Python 3.13を推奨。曲名を読むには、Windowsに日本語のOCR機能が必要。
 模擬サーバーだけなら `inf_api/requirements.txt` で足りる。
 
-公開直後の版は入れない。**公開から7日以上たった版だけ**を対象にする（依存先のライブラリとpip自身も同じ）。
-設定は `pip.ini` にある。仮想環境を作ったら、ライブラリを入れる前に反映する。古いpipはこの設定を無視するため、先に更新する。
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install pip==26.3.1
-Copy-Item pip.ini .venv\pip.ini
-.venv\Scripts\python -m pip install -r requirements.txt
-```
+仮想環境の作り方は [README](../README.md) の「準備」のとおり。この資料の `python` は、仮想環境の `.venv\Scripts\python` を指す。
 
 テストも動かすなら、`requirements.txt` の代わりに `requirements-dev.txt` を入れる。
+
+### ライブラリの版（クールダウン）
+
+公開直後の版は入れない。**公開から7日以上たった版だけ**を対象にする（依存先のライブラリとpip自身も同じ）。
+設定は `pip.ini` にあり、`.venv\pip.ini` にコピーすると効く。古いpipはこの設定を無視するため、先にpipを更新する。
 
 緊急の脆弱性修正などで7日を待てない場合は、理由を確認してから個別に例外とする。
 

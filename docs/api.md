@@ -7,6 +7,8 @@ INFINITASの画面を読んだ結果を、同じPCのツールへWebSocketで配
 
 どちらも形式と接続方法は同じ。同じポートを使うので、同時に動かすときは片方に `--port` を付ける。
 
+コマンドの `python` は、仮想環境の `.venv\Scripts\python` を指す（用意のしかたは [README](../README.md)）。
+
 ## 模擬サーバーで試す
 
 ゲーム、認識用のデータ、OpenCVは要らない。必要なライブラリは `websockets` だけ（`inf_api/requirements.txt`）。
@@ -16,7 +18,7 @@ python -m inf_api.mock
 ```
 
 - 付属の架空の記録（約50秒）を繰り返し再生する。http://127.0.0.1:8790/ を開くと、届いた値を確認できる。
-- `--speed 2`（2倍速）、`--once`（1回だけ再生）、`--port 8791`、`--allow-origin http://localhost:5173`（自作のWebページから接続）を指定できる。
+- `--speed 2`（2倍速）、`--once`（1回だけ再生し、最後の状態で待つ。終了はCtrl+C）、`--port 8791`、`--allow-origin http://localhost:5173`（自作のWebページから接続）を指定できる。
 - 受信の例は `examples/client.py`。
 - 付属の記録には、選曲、フォルダ、確定までの保留、途中落ち、曲名が不明、検算の不成立、映像の取得失敗が入っている。
 

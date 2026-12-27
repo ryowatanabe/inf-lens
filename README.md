@@ -9,13 +9,29 @@ beatmania IIDX INFINITAS の画面を読み取り、結果を同じPCのツー�
 
 非公式のツールで、株式会社コナミアミューズメントとは関係がない。
 
-## すぐ試す（ゲーム不要）
+## 準備
 
-付属の架空の記録を配信する模擬サーバーは、これだけで動く。
+Windows 11とPython 3.13を推奨。ほかのPython環境に影響しないように、仮想環境（`.venv`）を作り、その中で実行する。
+PowerShellで、このリポジトリのフォルダを開いて、最初に1回だけ行う。
 
 ```powershell
-python -m pip install -r inf_api/requirements.txt
-python -m inf_api.mock
+python -m venv .venv
+.venv\Scripts\python -m pip install pip==26.3.1
+Copy-Item pip.ini .venv\pip.ini
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+- `pip.ini` は、公開から7日たっていない版のライブラリを入れないための設定（理由は [開発の手引き](docs/development.md)）。
+- 以後のコマンドは、`python` の代わりに `.venv\Scripts\python` を使う。仮想環境を有効にする操作（activate）は要らない。
+- ほかの資料に `python …` と書いてあるコマンドも、同じように読み替える。
+- `.venv` はコミットされない。フォルダを移動したときや、うまく動かないときは、`.venv` を消して作り直す。
+
+## すぐ試す（ゲーム不要）
+
+付属の架空の記録を配信する模擬サーバーを動かす。
+
+```powershell
+.venv\Scripts\python -m inf_api.mock
 ```
 
 http://127.0.0.1:8790/ を開くと、届いた値を確認できる。連携ツールの作り方は [docs/api.md](docs/api.md)。
@@ -23,12 +39,12 @@ http://127.0.0.1:8790/ を開くと、届いた値を確認できる。連携ツ
 ## ゲーム画面を読む
 
 **文字の見本は付属しない。** 自分のゲーム画面の画像と、その正解から作る必要がある。
-環境と画像の用意は [docs/development.md](docs/development.md) を参照。
+画像の用意は [docs/development.md](docs/development.md) を参照。
 
 ```powershell
-python -m inf_lens build local/samples   # 文字の見本を作る
-python -m inf_lens songs 公式CSV          # 曲名マスタを作る
-python -m inf_api.live                   # INFINITASのウィンドウを読んで配信する
+.venv\Scripts\python -m inf_lens build local/samples   # 文字の見本を作る
+.venv\Scripts\python -m inf_lens songs 公式CSV          # 曲名マスタを作る
+.venv\Scripts\python -m inf_api.live                   # INFINITASのウィンドウを読んで配信する
 ```
 
 ## フォルダ構成
