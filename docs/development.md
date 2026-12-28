@@ -2,14 +2,26 @@
 
 ## 環境の用意
 
-Windows 11、Python 3.13を推奨。
+Windows 11、Python 3.13を推奨。固定したライブラリの版は、Python 3.12以上を必要とする。
 模擬サーバーだけなら `inf_api/requirements.txt` で足りる。
 
 仮想環境の作り方は [README](../README.md) の「準備」のとおり。この資料の `python` は、仮想環境の `.venv\Scripts\python` を指す。
 
 テストも動かすなら、`requirements.txt` の代わりに `requirements-dev.txt` を入れる。
 
-### ライブラリの版（クールダウン）
+### ライブラリの版
+
+どの環境でも同じ結果になるように、`requirements*.txt` で**依存先も含めて版を固定する**（`==`）。
+
+版を上げるときや、ライブラリを足すときは、次の順に行う。
+
+1. `requirements-dev.txt` を入れた `.venv` で `python -m pip install --upgrade 名前` を実行する。
+2. `python -m pip check` で、依存関係に矛盾がないことを確かめる。
+3. `python -m pip freeze` の版を `requirements*.txt` に写す。新しく入った依存先も書き、`sys_platform` の条件は残す。
+4. `.venv` を作り直し、テストと評価を行う。
+5. [licenses.md](licenses.md) の版とライセンスを直す。
+
+#### クールダウン
 
 公開直後の版は入れない。**公開から7日以上たった版だけ**を対象にする（依存先のライブラリとpip自身も同じ）。
 設定は `pip.ini` にあり、`.venv\pip.ini` にコピーすると効く。古いpipはこの設定を無視するため、先にpipを更新する。

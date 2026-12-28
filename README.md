@@ -11,7 +11,7 @@ beatmania IIDX INFINITAS の画面を読み取り、結果を同じPCのツー�
 
 ## 準備
 
-Windows 11とPython 3.13を推奨。ほかのPython環境に影響しないように、仮想環境（`.venv`）を作り、その中で実行する。
+Windows 11とPython 3.13を推奨（Python 3.12以上が必要）。ほかのPython環境に影響しないように、仮想環境（`.venv`）を作り、その中で実行する。
 PowerShellで、このリポジトリのフォルダを開いて、最初に1回だけ行う。
 
 ```powershell
