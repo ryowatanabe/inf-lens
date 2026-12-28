@@ -21,7 +21,8 @@ Claude Codeのクラウドセッション（Linux）でも、認識とAPIのコ�
 2. `python -m pip check` で、依存関係に矛盾がないことを確かめる。
 3. `python -m pip freeze` の版を `requirements*.txt` に写す。新しく入った依存先も書き、`sys_platform` の条件は残す。
 4. `.venv` を作り直し、テストと評価を行う。
-5. [licenses.md](licenses.md) の版とライセンスを直す。
+5. pip自身の版を上げるときは、README、`CLAUDE.md`、`.github/workflows/test.yml` の版もそろえる。
+6. [licenses.md](licenses.md) の版とライセンスを直す。
 
 #### クールダウン
 
@@ -104,6 +105,9 @@ python -m inf_lens rebuild local/samples
 python -m unittest discover tests                    # 画像もゲームも不要
 python experiments/evaluate_result.py local/samples   # リザルトの評価。ほかの evaluate_*.py も同じ使い方
 ```
+
+PRと `main` へのプッシュでは、GitHub Actions（`.github/workflows/test.yml`）がWindowsとLinuxでテストを動かす。
+画像を使う評価と、本物のウィンドウの取得は含まれない。
 
 認識を変えたら、テストに加えて `experiments/evaluate_*.py` を動かし、**誤った値を確定した例が0件**であることを確かめる。
 
