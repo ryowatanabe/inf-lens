@@ -14,6 +14,8 @@ beatmania IIDX INFINITAS の画面を読み取り、結果を同じPCのツー�
 
 ## 作業場所
 
+Claude Codeのクラウドセッション（Linux。`CLAUDE_CODE_REMOTE` が `true`）では、この節と「片付け」の代わりに「クラウドセッション」に従う。
+
 ファイルを変える作業は、1件ごとに、最新の `origin/main` から作ったワークツリーで行う。
 本体のフォルダでは、ブランチの切り替えも編集もしない。調べるだけなら本体でよい。
 
@@ -36,6 +38,25 @@ $main = Split-Path (git rev-parse --path-format=absolute --git-common-dir)
 
 - 残したい記録や画像は本体の `local/` に置く。ワークツリーの中のものは、片付けると消える。
 
+## クラウドセッション
+
+PowerShellは要らない。bashを使い、資料の `.venv\Scripts\python` は `.venv/bin/python` に読み替える。
+セッションごとに専用のクローンがあるので、ワークツリーは作らず、指定されたブランチでそのまま作業する。
+
+最初に、リポジトリのフォルダで次を実行する。`.venv` がすでにあっても、そのまま実行してよい。
+
+```bash
+[ -x .venv/bin/python ] || python3.13 -m venv .venv
+.venv/bin/python -m pip install -q pip==26.3.1
+cp pip.ini .venv/pip.conf   # Linuxでは pip.conf という名前でないと効かない
+.venv/bin/python -m pip install -q -r requirements-dev.txt
+.venv/bin/python -m unittest discover tests
+```
+
+- `local/` とゲームがないので、`experiments/`、`build`、`rebuild`、`inf_api.live`、実機での確認はできない。画像を送ってもらったり、コミットしたりして補わない。
+- 認識を変えたときは、評価が済んでいないことを報告し、利用者のPCで動かすコマンドを示す。評価が済むまで完了としない。
+- コンテナは消える。作業が終わったら、未コミットの変更があることを伝え、コミットとプッシュの指示を求める。
+
 ## 片付け
 
 PRのマージを確認したら、そのセッションで作ったワークツリーと手元のブランチを、確認なしで削除してよい。
@@ -57,7 +78,7 @@ PRのマージを確認したら、そのセッションで作ったワークツ
 
 ## 完了の条件
 
-- テストが通る（`.venv\Scripts\python -m unittest discover tests`）。
+- テストが通る（`.venv\Scripts\python -m unittest discover tests`。クラウドでは `.venv/bin/python`）。
 - 認識を変えたら、関係する `experiments/evaluate_*.py` で誤った確定が0件である。
 - 見本を足したら、目的のものだけが増え、余計なものが写っていない。
 - 動作、形式、評価結果が変わったら、同じPRで資料も直す。
