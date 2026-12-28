@@ -130,7 +130,8 @@ class Server(unittest.IsolatedAsyncioTestCase):
                 await self.receive(ws, 3)
         # 別の名前で 127.0.0.1 につながせる攻撃 (DNSリバインディング)
         rebind = self.url.replace('127.0.0.1', 'evil.test')
-        self.assertEqual(await self.refused(rebind, host='127.0.0.1', port=self.server.port), 403)
+        # proxy=None: HTTPS_PROXYのある環境（クラウドなど）でも、直接つなぐ
+        self.assertEqual(await self.refused(rebind, host='127.0.0.1', port=self.server.port, proxy=None), 403)
         self.assertEqual(await self.refused(self.url.replace('v0', 'v9')), 404)
         for query in ('?topics=', '?topics=play', '?topics=screen,screen', '?x=1', '?topics=screen&topics=result'):
             self.assertEqual(await self.refused(self.url + query), 400, query)
