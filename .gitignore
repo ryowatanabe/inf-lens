@@ -14,6 +14,9 @@
 # 実行に必要なので同梱する見本（data/README.md）
 !/data/templates.npz
 
+# 並行作業用のワークツリー
+/.claude/worktrees/
+
 __pycache__/
 .venv/
 build/
