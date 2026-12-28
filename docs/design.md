@@ -97,7 +97,7 @@ beatmania IIDX INFINITAS の画面から情報を読み取る共通部品を作�
 
 1. core と data：リザルトのスコアと判定数。静止画で評価する（済み）
 2. 結果のデータ形式と模擬サーバー（済み）
-3. capture、session、server（実装済み。本物のゲームでは、完走したリザルトが未確認）
+3. capture、session、server（実装済み。本物のゲームでは、2P側とSPの完走したリザルトが未確認。[recognition.md](recognition.md) の「まだ確かめていないこと」）
 4. オーバーレイを公開APIだけで作り、APIの不足を洗い出す
 5. 安定したらAPIをv1として公開する
 
