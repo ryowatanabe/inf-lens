@@ -4,7 +4,7 @@ import numpy as np
 
 from .chart import hue_distance, text_mask
 from .clear import NO_PLAY, WITHOUT_COLOR
-from .matching import cut_like, edge_image, least_similar, match, normalize, template
+from .matching import cut_like, edge_image, least_similar, match, normalize, template, white_text
 from .reading import PENDING, Reading, update_status
 from .screen import add_anchor_templates
 
@@ -73,7 +73,7 @@ class SelectReader:
         if self.song_finder is not None:
             title, artist = (frame[y:y + h, x:x + w] for x, y, w, h in
                              (self.layout['ocr'][k] for k in ('title', 'artist')))
-            song, sure = self.song_finder.find(_trim(title), artist, _white(artist))
+            song, sure = self.song_finder.find(_trim(title), artist, white_text(artist))
             if song is not None:
                 by_ocr = Reading(song['title'], PENDING, ['artist'] if sure else [], note='ocr')
         if by_ocr.checks:
@@ -204,12 +204,6 @@ def _trim(bgr):
     """右側の余白を除く。短い曲名は、余白が長いとOCRで読めない。"""
     columns = np.flatnonzero((bgr.max(2) > 140).sum(0) >= 2)
     return bgr[:, :columns[-1] + 12] if len(columns) else bgr
-
-
-def _white(bgr):
-    """白い文字だけを、白地に黒で残す。"""
-    text = np.clip((bgr.min(2).astype(np.float32) - 170) * 4, 0, 255).astype(np.uint8)
-    return cv2.cvtColor(255 - text, cv2.COLOR_GRAY2BGR)
 
 
 def _cell(c, name, i):

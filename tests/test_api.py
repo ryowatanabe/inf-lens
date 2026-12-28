@@ -9,7 +9,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from inf_api.events import CLEAR_TYPES, INACTIVE, Publisher, field, screen_events, song_id  # noqa: E402
+from inf_api.events import CLEAR_TYPES, INACTIVE, Publisher, field, result_data, screen_events, song_id  # noqa: E402
 from inf_api.mock import SAMPLE, load_recording, play  # noqa: E402
 from inf_api.server import ApiServer  # noqa: E402
 from inf_lens.reader import Screen  # noqa: E402
@@ -60,6 +60,11 @@ class Format(unittest.TestCase):
         folder = dict(screen_events(Screen(Location(True), 'select', '1P', {'item': Reading('folder', PENDING)})))
         self.assertEqual((folder['select']['item'], folder['select']['chart']), ('folder', None))
         self.assertFalse(dict(screen_events(None))['screen']['capture_ready'])
+
+    def test_battle_is_a_style(self):
+        data = result_data('2P', {'play_mode': Reading('DP BATTLE', PENDING)})
+        self.assertEqual(data['chart']['style']['value'], 'DP BATTLE')
+        VALIDATOR.validate(Publisher('live', 'x').publish('result', data))
 
     def test_clear_types_match_schema(self):
         names = SCHEMA['$defs']['clear_type']['properties']['value']['enum']

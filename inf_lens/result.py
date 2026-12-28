@@ -4,9 +4,9 @@ from pathlib import Path
 
 import numpy as np
 
-from .chart import ChartReader, add_chart_templates, title_template
+from .chart import DP_BATTLE, ChartReader, add_chart_templates, shown_mode, title_template
 from .clear import add_clear_templates, check_clears, read_clear
-from .matching import edge_image, match, template
+from .matching import edge_image, match, template, white_text
 from .reading import PENDING, Reading, update_status
 from .screen import add_anchor_templates
 
@@ -96,8 +96,9 @@ class ResultReader:
         out['notes'] = self._digits(edge_image(frame[y0:y1, x0:x1]), c['notes'], c['roi'], padded=True)
         apply_checks(out)
         out['option'] = self._option(edges)
+        self._chart(frame, edges, out)
         self._clear(frame, edges, out)
-        self._chart(frame, out)
+        update_status(out)
         return out
 
     def _clear(self, frame, edges, out):
@@ -109,7 +110,7 @@ class ResultReader:
                 (out[name].checks if same_color else out[name].failed).append('color')
         check_clears(out)
 
-    def _chart(self, frame, out):
+    def _chart(self, frame, option_edges, out):
         c = self.layout['chart']
         x0, y0, x1, y1 = c['roi']
         bgr = frame[y0:y1, x0:x1]
@@ -121,7 +122,7 @@ class ResultReader:
         out['title'] = reading(reader.title(edges))
         if out['title'].value is None:
             out['title'] = self._title_by_ocr(bgr)
-        out['play_mode'] = reading(reader.mode(edges))
+        out['play_mode'] = reading(self._play_mode(reader.mode(edges), option_edges))
         word, same_color, level = reader.difficulty(bgr, edges)
         out['difficulty'], out['level'] = reading(word), reading(level)
         if word is not None:
@@ -131,12 +132,25 @@ class ResultReader:
             self._resolve_title(bgr, out)
         elif out['title'].value is not None and out['title'].note != 'ocr' and not out['title'].checks:
             self._confirm_by_ocr(bgr, out)
-        update_status(out)
+
+    def _play_mode(self, shown, edges):
+        """画面下部の表示は、DP BATTLE でも「DP」なので、オプション欄の先頭の「BATTLE」で見分ける。
+
+        ノーツ数がDPの譜面と違うので、どちらか決められなければ、DPと答えずに None にする。
+        """
+        if shown != 'DP' or 'BATTLE' not in self.templates['words']:
+            return shown
+        score = self.battle_score(edges)
+        if score < self.layout['option']['battle_absent_max']:
+            return shown
+        sure = score >= self.layout['option']['word_min'] and self.label_score(edges) >= self.layout['option']['label_min']
+        return DP_BATTLE if sure else None
 
     def _title_by_ocr(self, bgr):
         if self.song_finder is None:
             return Reading()
-        song, sure = self.song_finder.find(*song_images(bgr, self.layout))
+        title, artist = song_images(bgr, self.layout)
+        song, sure = self.song_finder.find(title, artist, white_text(artist))
         # 曲名とアーティスト名は別々に読むので、同じ曲を指せば検算になる
         return Reading() if song is None else Reading(song['title'], PENDING, ['artist'] if sure else [], note='ocr')
 
@@ -182,6 +196,11 @@ class ResultReader:
     def label_score(self, edges):
         x, y, w, h = self.layout['option']['label']
         return float(match(edges, *self._local(x, y), w, h, self.templates['label'])[0][0])
+
+    def battle_score(self, edges):
+        o = self.layout['option']
+        w, t = self.templates['words']['BATTLE']
+        return float(match(edges, *self._local(o['text_left'], o['top']), w, o['height'], t[None], 3, 2)[0][0])
 
     def _local(self, x, y):
         return x - self.layout['roi'][0], y - self.layout['roi'][1]
@@ -330,8 +349,8 @@ def required_templates(layout, label):
     if label['best_miss'] == '-':
         names.add(('dash', '-'))
     names |= {('notes', d) for d in label['notes']}
-    names |= {('clear', label[name]) for name in layout['clear']['left']}
-    names |= {(k, label[k]) for k in ('play_mode', 'difficulty')}
+    names |= {('clear', label[name]) for name in layout['clear']['left'] if label[name] != '-'}
+    names |= {('play_mode', shown_mode(label)), ('difficulty', label['difficulty'])}
     # 文字色が難易度ごとに違うので、同じレベルでも難易度ごとに見本を作る
     names.add(('level', f"{label['difficulty']}|{label['level']}"))
     return names
@@ -478,7 +497,8 @@ def _option_templates(edges, text, layout, out):
 
 
 # 語の幅 (px)。手元の画像で測った値。新しい語はここに追加して見本を作る。
-WORD_WIDTHS = {'OFF': 48, 'MIR': 43, 'RAN': 51, 'FLIP': 53, 'MIRROR': 96, 'A-SCR': 75, '/': 11, ',': 4}
+WORD_WIDTHS = {'OFF': 48, 'MIR': 43, 'RAN': 51, 'FLIP': 53, 'MIRROR': 96, 'A-SCR': 75, '/': 11, ',': 4,
+               'BATTLE': 98, 'SYMM-RAN': 136, 'R-RAN': 76, 'S-RAN': 75, 'LEGACY': 103}
 
 
 def save_templates(path, templates):

@@ -127,7 +127,7 @@ python -m inf_api.mock local/recordings/session.jsonl
 |---|---|
 | `song_id` | 曲名から計算したID。曲名が不明なら `null` |
 | `title` | 曲名（公式CSVの表記） |
-| `style` | `SP`、`DP` |
+| `style` | `SP`、`DP`、`DP BATTLE`。`DP BATTLE` になるのはリザルトだけで、選曲では `DP` のまま |
 | `difficulty` | `BEGINNER`、`NORMAL`、`HYPER`、`ANOTHER`、`LEGGENDARIA` |
 | `level`、`notes` | レベル（1〜12）とノーツ数 |
 

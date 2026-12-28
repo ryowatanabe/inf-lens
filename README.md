@@ -43,7 +43,7 @@ http://127.0.0.1:8790/ を開くと、届いた値を確認できる。連携ツ
 ```
 
 INFINITASのウィンドウを読んで配信する。ゲームは後から起動してもよい。
-必要なデータ（文字の見本と曲名の一覧）は [data/](data/README.md) に付属する。曲名を読むには、Windowsの日本語OCRが必要。
+必要なデータ（文字の見本、曲名の一覧、OCRのモデル）は [data/](data/README.md) に付属する。
 
 ## フォルダ構成
 
@@ -70,4 +70,4 @@ INFINITASのウィンドウを読んで配信する。ゲームは後から起�
 
 ## ライセンス
 
-コードと資料は [MIT License](LICENSE)。依存ライブラリのライセンスは [docs/licenses.md](docs/licenses.md)。
+コードと資料は [MIT License](LICENSE)。依存ライブラリと同梱のOCRモデルのライセンスは [docs/licenses.md](docs/licenses.md)。

@@ -48,7 +48,7 @@
       "properties": {
         "song_id": {"type": ["string", "null"], "pattern": "^[0-9a-f]{16}$"},
         "title": {"$ref": "#/$defs/text"},
-        "style": {"$ref": "#/$defs/field", "properties": {"value": {"enum": ["SP", "DP", null]}}},
+        "style": {"$ref": "#/$defs/field", "properties": {"value": {"enum": ["SP", "DP", "DP BATTLE", null]}}},
         "difficulty": {"$ref": "#/$defs/field", "properties": {"value": {"enum": ["BEGINNER", "NORMAL", "HYPER", "ANOTHER", "LEGGENDARIA", null]}}},
         "level": {"$ref": "#/$defs/field", "properties": {"value": {"type": ["integer", "null"], "minimum": 1, "maximum": 12}}},
         "notes": {"$ref": "#/$defs/count"}

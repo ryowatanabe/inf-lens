@@ -18,6 +18,12 @@ def _edges(gray):
     return cv2.magnitude(cv2.Sobel(gray, cv2.CV_32F, 1, 0), cv2.Sobel(gray, cv2.CV_32F, 0, 1))
 
 
+def white_text(bgr):
+    """白い文字だけを、白地に黒で残す。背景に紛れたアーティスト名をOCRで読むため。"""
+    text = np.clip((bgr.min(2).astype(np.float32) - 170) * 4, 0, 255).astype(np.uint8)
+    return cv2.cvtColor(255 - text, cv2.COLOR_GRAY2BGR)
+
+
 def normalize(rows):
     """各行を平均0・長さ1にする。平らな行は0に近いままにする。"""
     rows = rows - rows.mean(1, keepdims=True)
