@@ -1,16 +1,24 @@
-numpy
-onnxruntime
-opencv-python-headless
-rapidfuzz
-winrt-runtime; sys_platform == "win32"
-winrt-Windows.Foundation; sys_platform == "win32"
-winrt-Windows.Foundation.Collections; sys_platform == "win32"
-winrt-Windows.Graphics.Imaging; sys_platform == "win32"
-winrt-Windows.Storage.Streams; sys_platform == "win32"
-websockets
-winrt-Windows.Graphics; sys_platform == "win32"
-winrt-Windows.Graphics.Capture; sys_platform == "win32"
-winrt-Windows.Graphics.Capture.Interop; sys_platform == "win32"
-winrt-Windows.Graphics.DirectX; sys_platform == "win32"
-winrt-Windows.Graphics.DirectX.Direct3D11; sys_platform == "win32"
-winrt-Windows.Graphics.DirectX.Direct3D11.Interop; sys_platform == "win32"
+# -*- coding: utf-8 -*-
+# 版は固定する。更新の手順は docs/development.md の「ライブラリの版」
+-r inf_api/requirements.txt
+numpy==2.5.5
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+rapidfuzz==4.0.1
+winrt-runtime==4.2.1; sys_platform == "win32"
+winrt-Windows.Foundation==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Graphics==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Graphics.Capture==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Graphics.Capture.Interop==4.0.0; sys_platform == "win32"
+winrt-Windows.Graphics.DirectX==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Graphics.DirectX.Direct3D11==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Graphics.DirectX.Direct3D11.Interop==4.1.0; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging==4!10.0.28000.3231; sys_platform == "win32"
+winrt-Windows.Storage.Streams==4!10.0.28000.3231; sys_platform == "win32"
+
+# 上のライブラリの依存先
+flatbuffers==26.12.11
+packaging==26.4
+protobuf==7.37.1
+typing_extensions==4.16.0; sys_platform == "win32"
