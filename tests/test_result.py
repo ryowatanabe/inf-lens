@@ -76,7 +76,7 @@ class BundledData(unittest.TestCase):
         # 同梱するのは、OCRで確定できない曲だけ。全曲分が混ざったら気づけるようにする
         t = load_templates(TEMPLATES)
         names = t['titles'][0]
-        self.assertLess(len(set(names) | set(t['select']['titles'][0])), len(load_songs(SONGS)) * 0.05)
+        self.assertLess(len(set(names) | set(t['select']['titles'][0])), len(load_songs(SONGS)) * 0.1)
         self.assertEqual({k.rsplit('|', 2)[0] for k in t['charts']} - set(names), set())
 
     def test_pick_titles(self):
@@ -164,10 +164,11 @@ class Clears(unittest.TestCase):
         check_clears(r)
         self.assertEqual((r['best_clear'].checks, r['best_clear'].failed), ([], []))
 
-    def read(self, now='F-COMBO', best='NO PLAY', combo_break=0, best_score=0, miss_note=''):
+    def read(self, now='F-COMBO', best='NO PLAY', combo_break=0, best_score=0, miss_note='', mode='DP'):
         r = dict(clear=Reading(now, PENDING), best_clear=Reading(best, PENDING),
                  combo_break=Reading(combo_break, PENDING), best_score=Reading(best_score, PENDING),
-                 best_miss=Reading(None, PENDING, note='absent'), miss=Reading(None, PENDING, note=miss_note))
+                 best_miss=Reading(None, PENDING, note='absent'), miss=Reading(None, PENDING, note=miss_note),
+                 play_mode=Reading(mode, PENDING))
         check_clears(r)
         update_status(r)
         return r['clear'].status, r['best_clear'].status
@@ -179,6 +180,30 @@ class Clears(unittest.TestCase):
         self.assertEqual(self.read(combo_break=3)[0], PENDING)
         self.assertEqual(self.read(best_score=100)[1], PENDING)
         self.assertEqual(self.read(miss_note='absent')[0], PENDING)
+
+    def test_battle_has_no_miss_count_even_when_cleared(self):
+        self.assertEqual(self.read(miss_note='absent', mode='DP BATTLE')[0], CONFIRMED)
+
+
+class PlayMode(unittest.TestCase):
+    """DP BATTLE は、画面下部の表示が「DP」のまま。オプション欄で見分ける。"""
+
+    def read(self, shown='DP', battle=0.0, label=1.0, words=('BATTLE',)):
+        reader = ResultReader({'words': dict.fromkeys(words)})
+        reader.battle_score, reader.label_score = lambda edges: battle, lambda edges: label
+        return reader._play_mode(shown, None)
+
+    def test_battle_is_not_dp(self):
+        self.assertEqual(self.read(battle=0.95), 'DP BATTLE')
+        self.assertEqual(self.read(battle=0.3), 'DP')
+        self.assertEqual(self.read('SP', battle=0.95), 'SP')
+
+    def test_doubtful_option_is_not_answered_as_dp(self):
+        self.assertIsNone(self.read(battle=0.6))
+        self.assertIsNone(self.read(battle=0.95, label=0.6))
+
+    def test_without_template(self):
+        self.assertEqual(self.read(battle=0.95, words=()), 'DP')
 
 
 class Matching(unittest.TestCase):
@@ -402,7 +427,7 @@ class Songs(unittest.TestCase):
 
     def test_artist_of_the_previous_song_is_not_used(self):
         class Ocr:
-            def read(self, image, scale):
+            def read(self, image, tight):
                 return ['TAKA'] if image is artist else []
         artist, finder = np.zeros((34, 720, 3), np.uint8), None
         finder = SongFinder(SongMaster([{'title': 'V', 'artist': 'TAKA'}, {'title': 'I', 'artist': '黒魔'}]), Ocr())
@@ -412,6 +437,27 @@ class Songs(unittest.TestCase):
         self.assertEqual(finder.support('V'), ['artist'])
         finder.find(first[:, ::-1].copy(), np.zeros((34, 720, 3), np.uint8))
         self.assertEqual(finder.support('V'), [])
+
+    def test_short_title_needs_every_reading_to_agree(self):
+        master = SongMaster([{'title': t, 'artist': 'TAKA'} for t in ('V', 'V2')] +
+                            [{'title': 'CONTRACT', 'artist': '朱雀'}, {'title': '冥', 'artist': 'Amuro vs Killer'}])
+
+        def find(artist, *titles):
+            class Ocr:
+                def read(self, image, tight):
+                    return [artist] if image == 'artist' else [titles[tight]] if titles[tight] else []
+            song, sure = SongFinder(master, Ocr())._read('title', ['artist'])
+            return song and song['title'], sure
+        self.assertEqual(find('TAKA', 'V2', 'V2'), ('V2', True))
+        # どの読み方でも「2」が落ちることがあるので、「V」はOCRだけでは確定しない
+        self.assertEqual(find('TAKA', 'V', 'V'), ('V', False))
+        self.assertEqual(find('Amuro vs Killer', '冥', '冥'), ('冥', True))
+        # 「2」を落として読んだときに「V」と答えない
+        self.assertEqual(find('TAKA', 'V', 'V2'), (None, False))
+        self.assertEqual(find('TAKA', 'V2', 'V'), (None, False))
+        self.assertEqual(find('TAKA', 'V', ''), ('V', False))
+        # 長い曲名は、1つの読み方で決まれば確定する
+        self.assertEqual(find('朱雀', 'CONTRACT', ''), ('CONTRACT', True))
 
     def test_nothing_read(self):
         self.assertEqual(self.MASTER.find([], []), (None, False))

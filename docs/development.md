@@ -2,7 +2,7 @@
 
 ## 環境の用意
 
-Windows 11、Python 3.13を推奨。曲名を読むには、Windowsに日本語のOCR機能が必要。
+Windows 11、Python 3.13を推奨。
 模擬サーバーだけなら `inf_api/requirements.txt` で足りる。
 
 仮想環境の作り方は [README](../README.md) の「準備」のとおり。この資料の `python` は、仮想環境の `.venv\Scripts\python` を指す。
@@ -19,7 +19,7 @@ Windows 11、Python 3.13を推奨。曲名を読むには、Windowsに日本語�
 ## 手元のデータ（`local/`）
 
 ゲーム画面、個人のスコア、公式CSVは**公開しない**。すべて `local/` に置く。`local/` はコミットされない。
-公開するのは、実行に必要な `data/` の2つのファイルだけ（次の節）。
+公開するのは、実行に必要な `data/` のファイルだけ（次の節）。
 
 ```text
 local/
@@ -33,7 +33,8 @@ local/
 
 - 画像は無加工のものを使う。切り抜いた画像や、チャット・SNSを通した画像は使えない。
 - 正解は人が確認する。認識結果をそのまま正解にしない。
-- 表示のない項目は空欄、「—」と表示された項目は `-` と書く。CSVの列は次のとおり（`side` は `1P` か `2P`、`play_mode` は `SP` か `DP`）。
+- オプションの先頭が `BATTLE` なら、画面の表示が「DP」でも `play_mode` は `DP BATTLE` と書く。ノーツ数がDPの譜面と違うため。
+- 表示のない項目は空欄、「—」と表示された項目は `-` と書く。CSVの列は次のとおり（`side` は `1P` か `2P`、`play_mode` は `SP`、`DP`、`DP BATTLE`）。
 
 ```text
 labels.csv         file,side,background,capture,game_version,title,difficulty,level,notes,best_score,score,best_miss,miss,pgreat,great,good,bad,poor,fast,slow,combo_break,option,play_mode,best_clear,clear
@@ -93,6 +94,6 @@ python experiments/evaluate_result.py local/samples   # リザルトの評価。
 
 ## 公開するときに守ること
 
-- `local/` の中身と、ゲーム画面の切り抜きをコミットしない。例外は `data/` の2つのファイルだけ。あとで消しても履歴に残る。
+- `local/` の中身と、ゲーム画面の切り抜きをコミットしない。例外は `data/` のファイルだけ。あとで消しても履歴に残る。
 - ほかのツールのコード・辞書・見本を取り込まない。必要なら、ライセンスを確かめるか、作者に許可を得る。
 - ライブラリを足したら、ライセンスを確かめて [licenses.md](licenses.md) に書く。GPLのものは使わない。

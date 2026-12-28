@@ -12,7 +12,7 @@ from .matching import edge_image, normalize
 CONFUSABLE = {ch: group[0] for group in ('l1i|!ー一c', '0oqd', '5s', '2z', 'yg', '」j', '丁t') for ch in group}
 
 # 字形が同じ、または左右が逆なだけの文字。OCRはアルファベットとして読む（ＴЁЯＲＡ、ΕΛΠΙΣ など）
-LOOKALIKE = str.maketrans('авекмнорстухіѕјяиєαβεηικμνορτυχζσλπ', 'abekmhopctyxisjrneabenikmvoptuxzsan')
+LOOKALIKE = str.maketrans('авекмнорстухіѕјяиєαβεηικμνορτυχζσλπ兔', 'abekmhopctyxisjrneabenikmvoptuxzsan兎')
 
 # アーティスト名で無視する記号の違い。OCRは引用符をほとんど読めず、☆を「*」、×を「X」と読む。区別すると、
 # 「Ryu☆」が「Ryu*」に、「"HuΣeR" feat.…」が引用符のない別表記に負ける。曲の区別は曲名が受け持つ
@@ -28,6 +28,9 @@ NEARLY_EXACT = {'title': 95, 'margin': 12}
 LENGTH_GAP = 0.15
 # 長い曲名は、アーティスト名が読めなくても、ほかの曲と大きく離れていれば保留で答える
 LONG_TITLE = {'length': 12, 'title': 85, 'margin': 25}
+# これ以下の文字数の曲名は、すべての読み方で同じ文字が読めたときだけ確定する。1文字落ちただけで、
+# 別の曲と完全に一致することがあるため（「V2」が「V」になる。どちらも TAKA の曲）
+SHORT_TITLE = 3
 
 
 def fold(text):
@@ -118,6 +121,15 @@ class SongMaster:
         return bool(self.songs[first]['title'] == title and scores[first] >= CONFIRM['title'] and
                     scores[first] - scores[second] >= NEARLY_EXACT['margin'] and self._same_length(texts, first))
 
+    def may_have_lost_a_letter(self, song):
+        """同じアーティストの別の曲名から、1文字落ちただけの曲名か（「V2」に対する「V」）。
+
+        どの読み方でも同じ文字が落ちることがあるので、OCRだけでは見分けられない。
+        """
+        title, artist = fold(song['title']), fold_artist(song['artist'])
+        return any(a == artist and title in (t[:i] + t[i + 1:] for i in range(len(t)))
+                   for t, a in zip(self._titles, self._artists) if len(t) == len(title) + 1)
+
     def _same_length(self, texts, index):
         key = self._titles[index]
         read = max(texts, key=lambda t: fuzz.ratio(t, key))
@@ -150,8 +162,8 @@ class SongFinder:
     # 確定できない曲を、同じ画像のまま読み直す回。表示の途中（アーティスト名が後から出るなど）で
     # 読んだときに備えて、少しずつ間を空ける
     TRY_AT = (1, 2, 4, 8, 16)
-    # OCRに渡すときの拡大率。漢字1、2文字の曲名は、大きくすると読めないことがある（「海神」が「毎」になる）
-    SCALES = (3, 2, 1.5)
+    # OCRに渡す画像の作り方。元のままと、文字の左右の余白を除いたもの
+    TIGHT = (False, True)
 
     def __init__(self, master, ocr):
         self.master, self.ocr = master, ocr
@@ -182,15 +194,25 @@ class SongFinder:
         return []
 
     def _read(self, title_image, artist_images):
-        """確定できるまで、拡大率を変えて読み足す。"""
+        """確定できるまで、画像の作り方を変えて読み足す。"""
         titles, artists, best = [], [], (None, False)
-        for scale in self.SCALES:
-            titles += self.ocr.read(title_image, scale)
-            artists += [text for image in artist_images for text in self.ocr.read(image, scale)]
+        for tight in self.TIGHT:
+            titles += self.ocr.read(title_image, tight)
+            artists += [text for image in artist_images for text in self.ocr.read(image, tight)]
             found = self.master.find(titles, artists)
             if found[0] is not None:
                 best = found
-            if found[1]:
+            if found[1] and not self._is_short(found[0]):
                 break
         self._reads.append((titles, artists))
+        if best[0] is not None and self._is_short(best[0]):
+            key = fold(best[0]['title'])
+            if any(fold(t) != key for t in titles):
+                return None, False  # 読み方によって違う文字になった。どれとも決めない
+            return best[0], bool(best[1] and len(titles) == len(self.TIGHT) and
+                                 not self.master.may_have_lost_a_letter(best[0]))
         return best
+
+    @staticmethod
+    def _is_short(song):
+        return len(fold(song['title'])) <= SHORT_TITLE

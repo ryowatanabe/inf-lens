@@ -86,6 +86,15 @@ class Build(unittest.TestCase):
         self.assertEqual(after['select']['titles'][0], [*before['select']['titles'][0], '追加の曲'])
         self.assertEqual(after['charts']['追加の曲|DP|ANOTHER'], [12, 1286])
 
+    def test_battle_is_another_chart_with_the_same_display(self):
+        before = load_templates(TEMPLATES)
+        self.build('mine', result=[{}, {'play_mode': 'DP BATTLE', 'notes': '1500', 'best_clear': '-'}])
+        after = load_templates(self.templates)
+        self.assert_kept(before, after)
+        self.assertEqual((after['charts']['追加の曲|DP|ANOTHER'], after['charts']['追加の曲|DP BATTLE|ANOTHER']),
+                         ([12, 1286], [12, 1500]))
+        self.assertEqual((after['modes'][0], list(after['clears'])), (before['modes'][0], list(before['clears'])))
+
     def test_result_only_and_select_only(self):
         before = load_templates(TEMPLATES)
         self.build('result', result=[{}])

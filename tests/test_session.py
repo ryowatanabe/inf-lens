@@ -131,15 +131,15 @@ class SongCache(unittest.TestCase):
         calls = []
 
         class Ocr:
-            def read(self, image, scale):
+            def read(self, image, tight):
                 calls.append(1)
-                return ['x']
+                return ['title']
 
         class Master:
             sure = True
 
             def find(self, titles, artists):
-                return {'title': 'x'}, self.sure
+                return {'title': 'title'}, self.sure
         finder = SongFinder(Master(), Ocr())
         for _ in range(5):
             finder.find(self.image(1), self.image(3))
@@ -149,7 +149,7 @@ class SongCache(unittest.TestCase):
         Master.sure = False
         for _ in range(40):
             finder.find(self.image(4), self.image(3))
-        self.assertEqual(len(calls), 4 + 2 * len(SongFinder.SCALES) * len(SongFinder.TRY_AT))
+        self.assertEqual(len(calls), 4 + 2 * len(SongFinder.TIGHT) * len(SongFinder.TRY_AT))
 
 
 class Record(unittest.TestCase):

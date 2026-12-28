@@ -130,10 +130,9 @@ beatmania IIDX INFINITAS の画面から情報を読み取る共通部品を作�
 | 画像処理・照合 | opencv-python-headless、NumPy | Apache 2.0、BSDなど | NCC、輪郭抽出 |
 | Spout取得 | SpoutGL | BSD-3-Clause | OBS側にプラグインが必要 |
 | 画面の直接取得 | winrt-Windows.Graphics.Capture ほか | MIT | 導入済み。[recognition.md](recognition.md) を参照 |
-| OCR | winrt-Windows.Media.Ocr | MIT | Windowsの言語機能が必要。導入済み |
-| OCRの代替 | rapidocr | Apache 2.0 | 日本語の精度とモデルの条件は要確認 |
+| OCR | PP-OCRv6 small（モデル） | Apache 2.0 | `data/ocr/` に同梱。導入済み。比較は [recognition.md](recognition.md) を参照 |
 | あいまい照合 | RapidFuzz | MIT | 曲名DBとの照合。導入済み |
-| 学習モデルの実行 | onnxruntime | MIT | 必要になってから導入 |
+| 学習モデルの実行 | onnxruntime | MIT | OCRに使う。導入済み |
 | 結果の配信 | websockets | BSD-3-Clause | 導入済み |
 | 形式のテスト | jsonschema | MIT | テストだけで使う。導入済み |
 | UI | 下の「UIとオーバーレイ」を参照 | | 必要になってから導入 |

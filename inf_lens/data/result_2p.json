@@ -74,6 +74,7 @@
     "margin_min": 0.05,
     "prefix_margin": 0.15,
     "separator_min": 0.7,
-    "end_max": 0.25
+    "end_max": 0.25,
+    "battle_absent_max": 0.5
   }
 }

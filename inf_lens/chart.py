@@ -5,6 +5,15 @@ import numpy as np
 from .matching import chroma_edge_image, cut_like, least_similar, match, template
 
 
+# 左右の両方でSPの譜面を弾くモード。リザルト画面の下部には「DP」と表示される
+DP_BATTLE = 'DP BATTLE'
+
+
+def shown_mode(label):
+    """画面下部に表示されるプレイモード。"""
+    return 'DP' if label['play_mode'] == DP_BATTLE else label['play_mode']
+
+
 def text_mask(hsv_area):
     """色の濃い明るい文字（難易度とレベル）。"""
     return (hsv_area[..., 1] > 110) & (hsv_area[..., 2] > 150)
@@ -95,9 +104,10 @@ class ChartReader:
 def add_chart_templates(out, bgr, edges, label, layout):
     c = layout['chart']
     ox, oy = c['roi'][:2]
-    if label['play_mode'] not in out['modes']:
+    mode = shown_mode(label)
+    if mode not in out['modes']:
         x, y, w, h = c['mode']['box']
-        out['modes'][label['play_mode']] = template(edges, x - ox, y - oy, w, h)
+        out['modes'][mode] = template(edges, x - ox, y - oy, w, h)
     d = c['difficulty']
     level = f"{label['difficulty']}|{label['level']}"
     if level in out['levels']:

@@ -2,7 +2,7 @@
 import cv2
 import numpy as np
 
-from .chart import hue_distance, text_mask
+from .chart import DP_BATTLE, hue_distance, text_mask
 from .matching import match, template
 
 NO_PLAY, FAILED, FULL_COMBO = 'NO PLAY', 'FAILED', 'F-COMBO'
@@ -43,7 +43,7 @@ def read_clear(bgr, edges, templates, layout, name):
 
 def add_clear_templates(out, bgr, edges, label, layout):
     for name in layout['clear']['left']:
-        if label[name] not in out:
+        if label[name] not in out and label[name] != '-':
             x, y, w, h = _box(layout, name)
             hue = None if label[name] in WITHOUT_COLOR else _hue(bgr, x, y, w, h)
             out[label[name]] = (template(edges, x, y, w, h), hue)
@@ -61,7 +61,9 @@ def check_clears(readings):
             elif now.value == FULL_COMBO or (breaks.value == 0 and now.value != FAILED):
                 now.failed.append('no_break')
                 breaks.failed.append('no_break')
-        if readings['miss'].note == 'absent' and now.value != FAILED:
+        # DP BATTLE では、完走してもミスカウントが「—」になる
+        battle = 'play_mode' in readings and readings['play_mode'].value == DP_BATTLE
+        if readings['miss'].note == 'absent' and now.value != FAILED and not battle:
             now.failed.append('stopped')
     # 段位認定・段位ゲージでのプレーや、公式CSVから取り込んだスコアは、点数があってもNO PLAYと表示される
     if best.value == NO_PLAY and score.value == 0 and readings['best_miss'].note == 'absent':

@@ -29,9 +29,9 @@ def song_finder():
     """曲名マスタがなければ None。OCRを使う部分は、必要になるまで読み込まない。"""
     if not SONGS.exists():
         return None
-    from .ocr import WindowsOcr
+    from .ocr import PaddleOcr
     from .songs import SongFinder, SongMaster, load_songs
-    return SongFinder(SongMaster(load_songs(SONGS)), WindowsOcr())
+    return SongFinder(SongMaster(load_songs(SONGS)), PaddleOcr())
 
 
 def main(args):
