@@ -49,7 +49,7 @@
     "mode": {"box": [934, 1035, 56, 32], "min": 0.8},
     "difficulty": {"area": [712, 918], "top": 1036, "height": 21, "slide": 8, "word_gap": 7,
                    "min": 0.7, "margin_min": 0.1, "hue_max": 10, "color_pixels": 100,
-                   "level_gap": 5, "level_width": 32, "level_min": 0.8, "level_margin_min": 0.05},
+                   "level_gap": 5, "level_width": 32, "level_min": 0.85, "level_margin_min": 0.05},
     "title": {"box": [700, 958, 508, 38], "min": 0.72, "margin_min": 0.08, "part_min": 0.7},
     "ocr": {"title": [690, 958, 534, 39], "artist": [690, 995, 534, 32]}
   },
