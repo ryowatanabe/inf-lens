@@ -1,7 +1,7 @@
 """画面の種類を判定し、位置のずれを補正してから読む。"""
 from dataclasses import dataclass, field
 
-from .result import ResultReader, load_layout, load_layouts
+from .result import ResultReader, load_layouts, load_select_layouts
 from .screen import Location, align, fit_frame, locate
 from .select import SelectReader
 
@@ -21,7 +21,8 @@ class ScreenReader:
     def __init__(self, templates, song_finder=None):
         self.readers = [('result', ResultReader(templates, layout, song_finder)) for layout in load_layouts().values()]
         if templates.get('select'):
-            self.readers.append(('select', SelectReader(templates['select'], load_layout('select'), song_finder)))
+            self.readers += [('select', SelectReader(templates['select'], layout, song_finder))
+                             for layout in load_select_layouts().values()]
 
     def read(self, frame):
         height = frame.shape[0]

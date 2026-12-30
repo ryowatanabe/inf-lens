@@ -15,7 +15,7 @@
     },
     "search": 48, "score_min": 0.6, "votes_min": 6, "tolerance": 2.0, "scale_range": [0.96, 1.04]
   },
-  "side": {"box": [10, 957, 130, 13], "min": 0.7},
+  "side": {"name": "1P", "box": [10, 957, 130, 13], "min": 0.7},
   "score_data": {"box": [52, 806, 112, 14], "min": 0.6},
   "song_count": {"box": [674, 470, 42, 22], "min": 0.6},
   "play_mode": {"box": [54, 136, 52, 62], "min": 0.6, "margin_min": 0.1},

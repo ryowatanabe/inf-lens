@@ -9,8 +9,8 @@ import numpy as np
 from .matching import cut_like, least_similar, match
 from .reader import ScreenReader
 from .reading import CONFIRMED
-from .result import (add_titles, build_templates, load_layout, load_templates, merge_templates, pick_titles,
-                     register_titles, save_templates, split_titles)
+from .result import (add_titles, build_templates, load_layout, load_select_layouts, load_templates, merge_templates,
+                     pick_titles, register_titles, save_templates, split_titles)
 from .samples import choose_images, load_image, load_labels
 from .select import build_select_templates
 
@@ -28,7 +28,7 @@ def build(root, templates_path, song_finder, rebuild=False):
     new = build_templates(samples([labels[n] for n in choose_images(labels, layout)]), partial=bool(old))
     register_titles(new, samples(labels), layout)
     if select:
-        new['select'] = build_select_templates(samples(select), load_layout('select'), partial='select' in old)
+        new['select'] = build_select_templates(samples(select), load_select_layouts(), partial='select' in old)
     titles = split_titles(new)  # 画像のある全曲
     old_titles = split_titles(old) if old else {'titles': ([], None), 'charts': {}}
     if rebuild:
