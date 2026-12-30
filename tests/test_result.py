@@ -79,6 +79,13 @@ class BundledData(unittest.TestCase):
         self.assertLess(len(set(names) | set(t['select']['titles'][0])), len(load_songs(SONGS)) * 0.1)
         self.assertEqual({k.rsplit('|', 2)[0] for k in t['charts']} - set(names), set())
 
+    def test_every_level_has_a_template(self):
+        """見本のないレベルは、形の似た別のレベルと読むことがある（2を8と読んだ）。"""
+        t = load_templates(TEMPLATES)
+        levels = {name.split('|')[1] for name in t['levels'][0]}
+        self.assertEqual(levels, {str(n) for n in range(1, 13)})
+        self.assertEqual(set(t['difficulties']), {'BEGINNER', 'NORMAL', 'HYPER', 'ANOTHER', 'LEGGENDARIA'})
+
     def test_pick_titles(self):
         rows = np.arange(6).reshape(3, 2)
         titles = {'titles': (['A', 'B', 'C'], rows), 'charts': {'A|SP|HYPER': (8, 900), 'C|D|DP|ANOTHER': (9, 1000)},
