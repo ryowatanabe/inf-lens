@@ -1,0 +1,16 @@
+{
+  "base": "select",
+  "side": "2P",
+  "shift": {
+    "side": [1769, 0],
+    "anchors": {
+      "decide": [1376, 0],
+      "option": [1108, 0],
+      "end": [775, -1],
+      "keyboard": [148, 0],
+      "mission": [158, 0],
+      "item": [-850, 0],
+      "dj_name": [-1645, 0]
+    }
+  }
+}

@@ -95,6 +95,13 @@ class Build(unittest.TestCase):
                          ([12, 1286], [12, 1500]))
         self.assertEqual((after['modes'][0], list(after['clears'])), (before['modes'][0], list(before['clears'])))
 
+    def test_second_player_select(self):
+        before = load_templates(self.templates)
+        self.build('second_player', select=[{'side': '2P'}])
+        after = load_templates(self.templates)
+        self.assert_kept(before['select'], after['select'])
+        self.assertIn('追加の曲', after['select']['titles'][0])
+
     def test_result_only_and_select_only(self):
         before = load_templates(TEMPLATES)
         self.build('result', result=[{}])

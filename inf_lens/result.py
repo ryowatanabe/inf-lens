@@ -23,6 +23,7 @@ BOUNDS = {'notes_range'}  # 成立しても確定の根拠にしない検算
 
 
 LAYOUTS = {'2P': 'result_2p', '1P': 'result_1p'}
+SELECT_LAYOUTS = {'1P': 'select', '2P': 'select_2p'}
 # 1P側への移動量が、ほかの部品と違うもの
 SHIFT_GROUPS = {**dict.fromkeys(('pgreat', 'great', 'good', 'bad', 'poor', 'judges'), 'judge'),
                 **dict.fromkeys(('fast', 'slow', 'fast_slow'), 'timing')}
@@ -31,11 +32,29 @@ SHIFT_GROUPS = {**dict.fromkeys(('pgreat', 'great', 'good', 'bad', 'poor', 'judg
 def load_layout(name='result_2p'):
     path = Path(__file__).parent / 'data' / f'{name}.json'
     layout = json.loads(path.read_text(encoding='utf-8'))
-    return _shifted(load_layout(layout['base']), layout) if 'base' in layout else layout
+    if 'base' not in layout:
+        return layout
+    shifted = _shifted_select if layout['base'] == 'select' else _shifted
+    return shifted(load_layout(layout['base']), layout)
 
 
 def load_layouts():
     return {side: load_layout(name) for side, name in LAYOUTS.items()}
+
+
+def load_select_layouts():
+    return {side: load_layout(name) for side, name in SELECT_LAYOUTS.items()}
+
+
+def _shifted_select(layout, change):
+    """1P側の選曲画面の配置から、下端の表示だけを動かして、2P側の配置を作る。"""
+    anchors = layout['screen_check']['anchors']
+    layout['side']['name'] = change['side']
+    for box, (dx, dy) in ((layout['side']['box'], change['shift']['side']),
+                          *((anchors[name], shift) for name, shift in change['shift']['anchors'].items())):
+        box[0] += dx
+        box[1] += dy
+    return layout
 
 
 def _shifted(layout, change):

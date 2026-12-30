@@ -11,7 +11,7 @@ from inf_lens.matching import least_similar, match  # noqa: E402
 from inf_lens.reading import CONFIRMED, PENDING, Reading, update_status  # noqa: E402
 from inf_lens.__main__ import SONGS, TEMPLATES  # noqa: E402
 from inf_lens.result import (ResultReader, add_titles, apply_checks, check_charts, load_layout,  # noqa: E402
-                             load_templates, pick_titles, split_option, split_titles)
+                             load_select_layouts, load_templates, pick_titles, split_option, split_titles)
 from inf_lens.screen import add_anchor_templates, align, fit_frame, locate  # noqa: E402
 from inf_lens.select import SelectReader, _choose, _row, _score, hide_star  # noqa: E402
 from inf_lens.songs import SongFinder, SongMaster, fold, load_songs  # noqa: E402
@@ -269,6 +269,27 @@ class Screen(unittest.TestCase):
 
     def test_wrong_aspect_ratio_is_rejected(self):
         self.assertIsNone(fit_frame(np.zeros((1080, 1360, 3), np.uint8), self.layout))
+
+
+class SelectSide(unittest.TestCase):
+    """選曲画面の1P側と2P側。同じ部品を、それぞれの位置に置いた作り物の画面で確かめる。"""
+
+    def test_side_is_found_with_shared_templates(self):
+        layouts, rng = load_select_layouts(), np.random.default_rng(1)
+        boxes = {side: {**c['screen_check']['anchors'], 'side': c['side']['box']} for side, c in layouts.items()}
+        frames = {side: np.zeros((1080, 1920, 3), np.uint8) for side in layouts}
+        for name, (_, _, w, h) in boxes['1P'].items():
+            block = rng.integers(0, 2, (h // 4 + 1, w // 4 + 1), np.uint8) * 255
+            for side, frame in frames.items():
+                x, y = boxes[side][name][:2]
+                frame[y:y + h, x:x + w] = block.repeat(4, 0).repeat(4, 1)[:h, :w, None]
+        templates = {'anchors': {}, 'side': _row(frames['1P'], *boxes['1P']['side'])}
+        add_anchor_templates(templates['anchors'], frames['1P'], layouts['1P'])
+        for shown, frame in frames.items():
+            for side, layout in layouts.items():
+                with self.subTest(shown=shown, layout=side):
+                    self.assertEqual(locate(frame, templates, layout).found, shown == side)
+                    self.assertEqual(SelectReader(templates, layout).side(frame), side if shown == side else None)
 
 
 class SelectTitle(unittest.TestCase):

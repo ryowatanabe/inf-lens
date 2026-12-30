@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from cross_image import jpeg, limited, rescale  # noqa: E402
 from inf_lens.__main__ import song_finder  # noqa: E402
 from inf_lens.reader import ScreenReader  # noqa: E402
-from inf_lens.result import build_templates, load_layout  # noqa: E402
+from inf_lens.result import build_templates, load_layout, load_select_layouts  # noqa: E402
 from inf_lens.samples import choose_images, load_image, load_labels  # noqa: E402
 from inf_lens.select import build_select_templates  # noqa: E402
 
@@ -51,7 +51,7 @@ def work(args):
     order = np.array(sorted(np.random.default_rng(0).permutation(len(labels)), key=lambda n: labels[n]['title'] != ''))
     mine = set(order[group::GROUPS].tolist())
     templates['select'] = build_select_templates(
-        ((load_image(root / r['file']), r) for n, r in enumerate(labels) if n not in mine), load_layout('select'))
+        ((load_image(root / r['file']), r) for n, r in enumerate(labels) if n not in mine), load_select_layouts())
     known = {(k, r[k]) for n, r in enumerate(labels) if n not in mine for k in r}
     reader = ScreenReader(templates, song_finder())
     out = []
@@ -60,7 +60,7 @@ def work(args):
         truth = {'item': 'song' if label['title'] else 'folder', **label}
         for case, f in CASES.items():
             r = reader.read(f(img))
-            out.append((case, '画面', '正' if (r.kind, r.side) == ('select', '1P') else '誤', n, ''))
+            out.append((case, '画面', '正' if (r.kind, r.side) == ('select', label['side']) else '誤', n, ''))
             for k, v in r.values.items():
                 got = '-' if v.note == 'absent' else str(v.value)
                 state = '不明' if got == 'None' else ('正' if got == truth[k] else '誤') + \

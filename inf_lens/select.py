@@ -40,7 +40,7 @@ class SelectReader:
 
     def side(self, frame):
         s = self.layout['side']
-        return '1P' if _score(frame, s['box'], self.templates['side'])[0] >= s['min'] else None
+        return s['name'] if _score(frame, s['box'], self.templates['side'])[0] >= s['min'] else None
 
     def read(self, frame):
         """frame: 1920x1080 で、位置のずれがない BGR 画像。"""
@@ -223,15 +223,17 @@ def _hue(frame, box):
 
 # ---- 見本の作成 ----
 
-def build_select_templates(samples, layout, partial=False):
+def build_select_templates(samples, layouts, partial=False):
     """samples: (画像, 正解) の並び。正解の levels は、左の難易度から順に '-/5/9/11/-' の形。
 
+    layouts: load_select_layouts の戻り値。見本はプレイサイドによらず共通。
     partial: result.build_templates と同じ。
     """
     out = {'anchors': {}, 'modes': {}, 'clears': {}, 'list_levels': {}, 'levels': {}}
     digits, small, large, titles = {}, {}, {}, {}
-    names = list(layout['difficulty']['left'])
+    names = list(layouts['1P']['difficulty']['left'])
     for frame, label in samples:
+        layout = layouts[label['side']]
         add_anchor_templates(out['anchors'], frame, layout)
         out.setdefault('side', _row(frame, *layout['side']['box']))
         if not label['title']:
