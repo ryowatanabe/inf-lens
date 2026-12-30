@@ -164,11 +164,10 @@ class Clears(unittest.TestCase):
         check_clears(r)
         self.assertEqual((r['best_clear'].checks, r['best_clear'].failed), ([], []))
 
-    def read(self, now='F-COMBO', best='NO PLAY', combo_break=0, best_score=0, miss_note='', mode='DP'):
+    def read(self, now='F-COMBO', best='NO PLAY', combo_break=0, best_score=0, miss_note=''):
         r = dict(clear=Reading(now, PENDING), best_clear=Reading(best, PENDING),
                  combo_break=Reading(combo_break, PENDING), best_score=Reading(best_score, PENDING),
-                 best_miss=Reading(None, PENDING, note='absent'), miss=Reading(None, PENDING, note=miss_note),
-                 play_mode=Reading(mode, PENDING))
+                 best_miss=Reading(None, PENDING, note='absent'), miss=Reading(None, PENDING, note=miss_note))
         check_clears(r)
         update_status(r)
         return r['clear'].status, r['best_clear'].status
@@ -179,10 +178,19 @@ class Clears(unittest.TestCase):
     def test_contradictions_are_pending(self):
         self.assertEqual(self.read(combo_break=3)[0], PENDING)
         self.assertEqual(self.read(best_score=100)[1], PENDING)
-        self.assertEqual(self.read(miss_note='absent')[0], PENDING)
 
-    def test_battle_has_no_miss_count_even_when_cleared(self):
-        self.assertEqual(self.read(miss_note='absent', mode='DP BATTLE')[0], CONFIRMED)
+    def test_missing_miss_count_does_not_mean_failed(self):
+        # A-SCRなどを付けると、完走してもミスカウントが「—」になる
+        self.assertEqual(self.read(miss_note='absent')[0], CONFIRMED)
+
+    def test_no_break_without_miss_count_is_not_always_a_full_combo(self):
+        # A-SCRを付けると、COMBO BREAK が0でもA-CLEARになる
+        def failed(miss_note):
+            r = dict(clear=Reading('A-CLEAR', PENDING), best_clear=Reading(), combo_break=Reading(0, PENDING),
+                     best_score=Reading(), best_miss=Reading(), miss=Reading(None, PENDING, note=miss_note))
+            check_clears(r)
+            return r['clear'].failed
+        self.assertEqual((failed('absent'), failed('')), ([], ['no_break']))
 
 
 class PlayMode(unittest.TestCase):

@@ -2,7 +2,7 @@
 import cv2
 import numpy as np
 
-from .chart import DP_BATTLE, hue_distance, text_mask
+from .chart import hue_distance, text_mask
 from .matching import match, template
 
 NO_PLAY, FAILED, FULL_COMBO = 'NO PLAY', 'FAILED', 'F-COMBO'
@@ -50,7 +50,11 @@ def add_clear_templates(out, bgr, edges, label, layout):
 
 
 def check_clears(readings):
-    """ほかの項目と矛盾しないかを調べ、F-COMBOとNO PLAYはそれを確定の根拠にする。"""
+    """ほかの項目と矛盾しないかを調べ、F-COMBOとNO PLAYはそれを確定の根拠にする。
+
+    ミスカウントの「—」は、FAILEDの根拠にしない。途中落ちのほか、A-SCRなどを付けて完走したときも「—」になるため。
+    そのときは、COMBO BREAK が0でもF-COMBOにならない（A-SCRではA-CLEAR）。
+    """
     now, best = readings['clear'], readings['best_clear']
     breaks, score = readings['combo_break'], readings['best_score']
     if now.value is not None:
@@ -58,13 +62,10 @@ def check_clears(readings):
             if now.value == FULL_COMBO and breaks.value == 0:
                 now.checks.append('no_break')
                 breaks.checks.append('no_break')
-            elif now.value == FULL_COMBO or (breaks.value == 0 and now.value != FAILED):
+            elif now.value == FULL_COMBO or (
+                    breaks.value == 0 and now.value != FAILED and readings['miss'].note != 'absent'):
                 now.failed.append('no_break')
                 breaks.failed.append('no_break')
-        # DP BATTLE では、完走してもミスカウントが「—」になる
-        battle = 'play_mode' in readings and readings['play_mode'].value == DP_BATTLE
-        if readings['miss'].note == 'absent' and now.value != FAILED and not battle:
-            now.failed.append('stopped')
     # 段位認定・段位ゲージでのプレーや、公式CSVから取り込んだスコアは、点数があってもNO PLAYと表示される
     if best.value == NO_PLAY and score.value == 0 and readings['best_miss'].note == 'absent':
         best.checks.append('no_play')
