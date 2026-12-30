@@ -87,7 +87,7 @@ python -m inf_api.mock local/recordings/session.jsonl
 
 | `reason` | 意味 |
 |---|---|
-| `no_value` | 画面に「—」と表示されている（途中落ちのミスカウントなど）。`confirmed` にもなる |
+| `no_value` | 画面に「—」と表示されている（途中落ちや、A-SCRで完走したときのミスカウントなど）。`confirmed` にもなる |
 | `not_displayed` | 表示そのものがない（オプションの欄がないなど） |
 | `null` | 読めなかった |
 
