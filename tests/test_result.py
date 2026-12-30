@@ -240,6 +240,29 @@ class Option(unittest.TestCase):
     def test_split(self):
         self.assertEqual(split_option('OFF/MIR,FLIP'), ['OFF', '/', 'MIR', ',', 'FLIP'])
 
+    def test_bundled_words_are_told_apart(self):
+        """RAN と RANDOM のように書き出しが同じ語も、同梱の見本どうしで取り違えない。"""
+        reader = ResultReader(load_templates(TEMPLATES))
+        option, words = reader.layout['option'], {**reader.templates['words'], **reader.templates['separators']}
+        x0, y = reader._local(option['text_left'], option['top'])
+        lx, ly, lw, lh = option['label']
+        lx, ly = reader._local(lx, ly)
+        height, width = reader.layout['roi'][3] - reader.layout['roi'][1], reader.layout['roi'][2] - reader.layout['roi'][0]
+
+        def draw(edges, x, y, w, h, template):
+            t = template.reshape(h, w)
+            edges[y:y + h, x:x + w] = (t - t.min()) / (t.max() - t.min()) * 255
+        for word in sorted(reader.templates['words']):
+            for text in (word, f'{word},A-SCR'):
+                with self.subTest(text):
+                    edges, x = np.zeros((height, width), np.float32), x0
+                    draw(edges, lx, ly, lw, lh, reader.templates['label'][0])
+                    for token in split_option(text):
+                        w, t = words[token]
+                        draw(edges, x, y, w, option['height'], t)
+                        x += w + (2 if token == ',' else option['gap'])
+                    self.assertEqual(reader._option(edges).value, text)
+
 
 class Screen(unittest.TestCase):
     """目印の位置に模様を描いた、作り物の画面で確かめる。"""

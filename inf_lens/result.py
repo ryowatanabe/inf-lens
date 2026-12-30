@@ -517,7 +517,8 @@ def _option_templates(edges, text, layout, out):
 
 # 語の幅 (px)。手元の画像で測った値。新しい語はここに追加して見本を作る。
 WORD_WIDTHS = {'OFF': 48, 'MIR': 43, 'RAN': 51, 'FLIP': 53, 'MIRROR': 96, 'A-SCR': 75, '/': 11, ',': 4,
-               'BATTLE': 98, 'SYMM-RAN': 136, 'R-RAN': 76, 'S-RAN': 75, 'LEGACY': 103}
+               'BATTLE': 98, 'SYMM-RAN': 136, 'R-RAN': 76, 'S-RAN': 75, 'LEGACY': 103,
+               'RANDOM': 109, 'R-RANDOM': 134, 'S-RANDOM': 133}
 
 
 def save_templates(path, templates):
