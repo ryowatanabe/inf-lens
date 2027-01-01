@@ -64,6 +64,7 @@ python -m inf_lens songs 公式CSV          # data/songs.json を作る
 python -m inf_lens build local/samples   # 足りない見本を data/templates.npz に足す（songs の後に行う）
 ```
 
+- 未プレーの曲はCSVに載らない。載っていない曲は、曲名が不明になる。プレーしてからCSVを出力し直す。
 - `build` は**今ある見本を変えず、足りないものだけを足す**。手元の画像が1枚だけでもよく、リザルトと選曲画面の片方だけでもよい。
 - `data/templates.npz` に入るのは、数字、固定の語、画面の見出しと、**OCRで曲名を確定できなかった曲だけ**の曲名の輪郭と譜面。`build` が画像を実際に読んで選ぶ。
 - 見本の種類を足したら、コミットする前に `data/templates.npz` の中身を見て、DJ NAMEなど余計なものが写っていないことを確かめる。
