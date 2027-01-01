@@ -48,7 +48,7 @@ def detail(message):
     if message['type'] == 'result':
         j, tm = d['judge'], d['timing']
         lines.append(f"    今回 スコア {t(d['score'])}  ミス {t(d['miss_count'])}  {t(d['clear_type'])}  "
-                     f"オプション {t(d['option'])}  ノーツ {t(c['notes'])}")
+                     f"オプション {t(d['option'])}  速度 {t(d['play_speed'])}  ノーツ {t(c['notes'])}")
         lines.append('    判定 ' + ' / '.join(t(j[k]) for k in ('pgreat', 'great', 'good', 'bad', 'poor')) +
                      f"  FAST {t(tm['fast'])}  SLOW {t(tm['slow'])}  COMBO BREAK {t(d['combo_break'])}")
     lines.append(f"    ベスト スコア {t(b['score'])}  ミス {t(b['miss_count'])}  {t(b['clear_type'])}")

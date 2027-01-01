@@ -9,6 +9,7 @@ from .clear import add_clear_templates, check_clears, read_clear
 from .matching import edge_image, match, template, white_text
 from .reading import PENDING, Reading, update_status
 from .screen import add_anchor_templates
+from .speed import add_speed_templates, read_speed, speed_names
 
 
 # 検算: 名前 -> (使う項目, 成立条件)
@@ -115,6 +116,7 @@ class ResultReader:
         out['notes'] = self._digits(edge_image(frame[y0:y1, x0:x1]), c['notes'], c['roi'], padded=True)
         apply_checks(out)
         out['option'] = self._option(edges)
+        out['play_speed'] = read_speed(frame, self.templates, self.layout)
         self._chart(frame, edges, out)
         self._clear(frame, edges, out)
         update_status(out)
@@ -372,7 +374,7 @@ def required_templates(layout, label):
     names |= {('play_mode', shown_mode(label)), ('difficulty', label['difficulty'])}
     # 文字色が難易度ごとに違うので、同じレベルでも難易度ごとに見本を作る
     names.add(('level', f"{label['difficulty']}|{label['level']}"))
-    return names
+    return names | speed_names(label)
 
 
 def build_templates(samples, partial=False):
@@ -383,7 +385,8 @@ def build_templates(samples, partial=False):
     layouts = load_layouts()
     layout = layouts['2P']
     digits = {font: {} for font in (*layout['template_fields'], 'notes')}
-    out = {'words': {}, 'separators': {}, 'modes': {}, 'difficulties': {}, 'levels': {}, 'clears': {}, 'anchors': {}}
+    out = {'words': {}, 'separators': {}, 'modes': {}, 'difficulties': {}, 'levels': {}, 'clears': {}, 'anchors': {},
+           'speed_labels': {}, 'speed_digits': {}}
     c = layout['chart']
     cx0, cy0, cx1, cy1 = c['roi']
     for frame, label in samples:
@@ -405,6 +408,7 @@ def build_templates(samples, partial=False):
             _option_templates(edges, label['option'], layout, out)
         add_clear_templates(out['clears'], frame[oy:, ox:], edges, label, layout)
         add_anchor_templates(out['anchors'], frame, layout)
+        add_speed_templates(out, frame, label, layout)
         bgr = frame[cy0:cy1, cx0:cx1]
         edges = edge_image(bgr)
         add_chart_templates(out, bgr, edges, label, layout)
@@ -423,7 +427,7 @@ def build_templates(samples, partial=False):
     for name in ('dash', 'label'):
         if name not in out and not partial:
             raise ValueError(f'見本が足りません: {name}')
-    for name in ('modes', 'levels'):
+    for name in ('modes', 'levels', 'speed_labels', 'speed_digits'):
         out[name] = named_rows(out[name])
     out['titles'], out['charts'] = ([], None), {}
     return out

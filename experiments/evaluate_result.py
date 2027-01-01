@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from cross_image import cases  # noqa: E402
 from inf_lens.result import (ResultReader, build_templates, load_layout,  # noqa: E402
                              register_titles, roi_edges)
-from inf_lens.samples import choose_images, load_image, load_labels  # noqa: E402
+from inf_lens.samples import as_label, choose_images, load_image, load_labels  # noqa: E402
 
 SEEDS = 3
 
@@ -56,14 +56,14 @@ def evaluate(args):
                         if r.value is not None:
                             errors.append((seed, n, case, name, truth, r))
                         continue
-                if name == 'option' and truth == '':
+                if name in ('option', 'play_speed') and truth == '':
                     ok = r.note == 'not_displayed'
                     kind = 'not_displayed' if ok else ('unknown' if r.value is None else 'WRONG')
                 elif truth == '-':
                     kind = 'absent' if r.note == 'absent' else ('unknown' if r.value is None else 'WRONG')
                 elif r.value is None:
                     kind = 'unknown' if not r.note else 'WRONG'
-                elif str(r.value) == truth:
+                elif as_label(name, r) == truth:
                     kind = r.status
                 else:
                     kind = f'WRONG({r.status})'

@@ -40,6 +40,7 @@
       ]
     },
     "count": {"$ref": "#/$defs/field", "properties": {"value": {"type": ["integer", "null"], "minimum": 0}}},
+    "ratio": {"$ref": "#/$defs/field", "properties": {"value": {"type": ["number", "null"], "exclusiveMinimum": 0}}},
     "text": {"$ref": "#/$defs/field", "properties": {"value": {"type": ["string", "null"], "minLength": 1}}},
     "clear_type": {"$ref": "#/$defs/field", "properties": {"value": {"enum": ["NO_PLAY", "FAILED", "ASSIST_CLEAR", "EASY_CLEAR", "CLEAR", "HARD_CLEAR", "EX_HARD_CLEAR", "FULL_COMBO", null]}}},
     "chart": {
@@ -81,13 +82,14 @@
       "if": {"properties": {"active": {"const": false}}},
       "then": {"$ref": "#/$defs/inactive"},
       "else": {
-        "required": ["play_side", "chart", "score", "miss_count", "clear_type", "judge", "timing", "combo_break", "option", "best"],
+        "required": ["play_side", "chart", "score", "miss_count", "clear_type", "judge", "timing", "combo_break", "option", "play_speed", "best"],
         "properties": {
           "active": {"const": true}, "play_side": {"$ref": "#/$defs/play_side"}, "chart": {"$ref": "#/$defs/chart"},
           "score": {"$ref": "#/$defs/count"}, "miss_count": {"$ref": "#/$defs/count"}, "clear_type": {"$ref": "#/$defs/clear_type"},
           "judge": {"type": "object", "required": ["pgreat", "great", "good", "bad", "poor"], "additionalProperties": {"$ref": "#/$defs/count"}},
           "timing": {"type": "object", "required": ["fast", "slow"], "additionalProperties": {"$ref": "#/$defs/count"}},
-          "combo_break": {"$ref": "#/$defs/count"}, "option": {"$ref": "#/$defs/text"}, "best": {"$ref": "#/$defs/best"}
+          "combo_break": {"$ref": "#/$defs/count"}, "option": {"$ref": "#/$defs/text"}, "play_speed": {"$ref": "#/$defs/ratio"},
+          "best": {"$ref": "#/$defs/best"}
         }
       }
     }

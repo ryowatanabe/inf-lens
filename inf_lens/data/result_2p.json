@@ -76,5 +76,13 @@
     "separator_min": 0.7,
     "end_max": 0.25,
     "battle_absent_max": 0.5
+  },
+  "play_speed": {
+    "roi": [826, 904, 1094, 946],
+    "label": [838, 914, 142, 20],
+    "label_min": 0.8,
+    "label_absent_max": 0.5,
+    "blue_min": 100,
+    "digits": {"left": [986, 1022, 1048], "top": 915, "size": [26, 20], "min": 0.9, "margin_min": 0.1}
   }
 }

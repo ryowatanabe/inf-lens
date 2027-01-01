@@ -18,7 +18,8 @@ from inf_lens.result import add_titles, load_layout, load_templates, merge_templ
 
 RESULT = dict(side='2P', title='追加の曲', difficulty='ANOTHER', level='12', notes='1286', best_score='2113',
               score='2096', best_miss='13', miss='19', pgreat='912', great='272', good='92', bad='5', poor='14',
-              fast='223', slow='141', combo_break='10', option='', play_mode='DP', best_clear='CLEAR', clear='CLEAR')
+              fast='223', slow='141', combo_break='10', option='', play_mode='DP', best_clear='CLEAR', clear='CLEAR',
+              play_speed='')
 SELECT = dict(side='1P', title='追加の曲', play_mode='DP', difficulty='ANOTHER', level='12', levels='-/5/9/12/-',
               best_score='2113', best_miss='13', best_clear='CLEAR')
 
@@ -94,6 +95,13 @@ class Build(unittest.TestCase):
         self.assertEqual((after['charts']['追加の曲|DP|ANOTHER'], after['charts']['追加の曲|DP BATTLE|ANOTHER']),
                          ([12, 1286], [12, 1500]))
         self.assertEqual((after['modes'][0], list(after['clears'])), (before['modes'][0], list(before['clears'])))
+
+    def test_play_speed_adds_only_missing_digits(self):
+        before = load_templates(TEMPLATES)
+        self.build('mine', result=[{'play_speed': '0.65'}])
+        after = load_templates(self.templates)
+        self.assert_kept(before, after)
+        self.assertEqual(after['speed_digits'][0], [*before['speed_digits'][0], '6'])
 
     def test_second_player_select(self):
         before = load_templates(self.templates)
