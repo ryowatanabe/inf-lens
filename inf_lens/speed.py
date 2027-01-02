@@ -1,7 +1,7 @@
 """リザルト画面の「PLAY SPEED」（曲の速度を変えてプレーしたときだけ出る）の読み取り。
 
 数字の形は判定数などと違うので、専用の見本を使う。見本のない数字は、似た数字と答えずに不明にする。
-その境目が min。見本のある数字は元画像で0.98以上、見本どうしでは最も似た 2 と 8 でも0.78しかない。
+その境目が min。見本のある数字は元画像で0.98以上、見本どうしでは最も似た 3 と 8 でも0.85しかない。
 """
 import numpy as np
 
@@ -37,7 +37,10 @@ def read_speed(frame, templates, layout):
         if scores[order[0]] < d['min'] or scores[order[0]] - scores[order[1]] < d['margin_min']:
             return Reading()
         text += names[order[0]]
-    return Reading(int(text) / 100, PENDING)
+    (low, high), value = spec['range'], int(text)
+    if not low <= value <= high or value % spec['step']:
+        return Reading()  # ゲームで選べない倍率。どれかの数字を読み違えている
+    return Reading(value / 100, PENDING)
 
 
 def speed_names(label):

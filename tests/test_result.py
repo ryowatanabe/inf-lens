@@ -279,7 +279,7 @@ class PlaySpeed(unittest.TestCase):
 
     def test_read_with_both_plates(self):
         for label in ('gray', 'blue'):
-            for text, value in (('120', 1.2), ('075', 0.75), ('085', 0.85), ('090', 0.9)):
+            for text, value in (('120', 1.2), ('075', 0.75), ('085', 0.85), ('090', 0.9), ('130', 1.3), ('145', 1.45)):
                 r = self.read(text, label)
                 self.assertEqual((r.value, r.status), (value, PENDING), (label, text))
 
@@ -290,10 +290,20 @@ class PlaySpeed(unittest.TestCase):
 
     def test_digit_without_a_template_is_not_replaced_by_a_similar_one(self):
         names, rows = self.templates['speed_digits']
-        for ch in names:
-            keep = [i for i, n in enumerate(names) if n != ch]
-            less = {**self.templates, 'speed_digits': ([names[i] for i in keep], rows[keep])}
-            self.assertIsNone(self.read(ch * 3, templates=less).value, ch)
+        for text in ('070', '075', '080', '090', '110', '120', '130', '140'):
+            self.assertIsNotNone(self.read(text).value, text)
+            for ch in set(text):
+                keep = [i for i, n in enumerate(names) if n != ch]
+                less = {**self.templates, 'speed_digits': ([names[i] for i in keep], rows[keep])}
+                # 倍率の範囲の確認に頼らず、数字の見分けだけで不明になること
+                with mock.patch.dict(self.layout['play_speed'], range=[0, 999], step=1):
+                    self.assertIsNone(self.read(text, templates=less).value, (text, ch))
+
+    def test_every_selectable_speed_is_read_and_others_are_not(self):
+        for value in range(0, 200):
+            expected = value / 100 if 70 <= value <= 150 and value % 5 == 0 else None
+            if '6' not in f'{value:03}':  # 6 は選べる倍率に出てこないので、見本がない
+                self.assertEqual(self.read(f'{value:03}').value, expected, value)
 
     def test_without_templates(self):
         r = self.read('090', templates={'words': {}})
