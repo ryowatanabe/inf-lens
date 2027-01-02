@@ -54,6 +54,7 @@ def result_data(side, values):
             'clear_type': f('clear', CLEAR_TYPES.__getitem__),
             'judge': {name: f(name) for name in ('pgreat', 'great', 'good', 'bad', 'poor')},
             'timing': {'fast': f('fast'), 'slow': f('slow')}, 'combo_break': f('combo_break'), 'option': f('option'),
+            'play_speed': f('play_speed'),
             'best': _best(values)}
 
 

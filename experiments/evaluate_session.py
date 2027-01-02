@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from inf_lens.__main__ import TEMPLATES, song_finder  # noqa: E402
 from inf_lens.reader import Screen, ScreenReader  # noqa: E402
 from inf_lens.result import load_templates  # noqa: E402
-from inf_lens.samples import load_image, load_labels  # noqa: E402
+from inf_lens.samples import as_label, load_image, load_labels  # noqa: E402
 from inf_lens.screen import Location  # noqa: E402
 from inf_lens.session import Session  # noqa: E402
 
@@ -44,7 +44,7 @@ def work(args):
         for k, v in screen.values.items():
             if k == 'item':
                 continue
-            got = {'absent': '-', 'not_displayed': ''}.get(v.note, str(v.value))
+            got = as_label(k, v)
             state = '不明' if v.value is None and not v.note else ('正' if got == label[k] else '誤') + \
                 {'confirmed': '確定', 'pending': '保留', 'unknown': '（表示なし）'}[v.status]
             out.append((screen.kind, k, state, label['file'][-12:-4], f'{label[k]} -> {got}'))

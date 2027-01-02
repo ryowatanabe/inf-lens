@@ -118,6 +118,11 @@ python -m inf_api.mock local/recordings/session.jsonl
 - `judge`: `pgreat`、`great`、`good`、`bad`、`poor`
 - `timing`: `fast`、`slow`
 - `combo_break`、`option`（画面の表示のまま。例 `RAN/RAN`、`MIR/OFF,FLIP`）
+- `play_speed`: 曲の速度を変えたときの倍率（画面の「PLAY SPEED」。例 `0.9`）。表示がなければ `value` は `null`、`reason` は `not_displayed`
+
+**速度を変えたプレーのスコアを、通常のスコアと混ぜないこと。** `play_speed` に値があれば、速度を変えたプレー。
+`not_displayed` は、ふつうは通常の速度だが、表示が出る前の可能性もあるので、`unknown` のまま確定しない。
+`reason` も `null` なら、表示はあるらしいが読めていない。通常の速度とみなさないこと。
 
 同じリザルトでも、値が確定するたびに届く。同じ曲を続けてプレーしたかどうかは、間に `{"active": false}` が入ることで見分ける。
 

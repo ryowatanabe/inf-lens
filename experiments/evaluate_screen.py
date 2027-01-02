@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from cross_image import background, jpeg, limited, rescale  # noqa: E402
 from inf_lens.reader import ScreenReader  # noqa: E402
 from inf_lens.result import build_templates, load_layout  # noqa: E402
-from inf_lens.samples import choose_images, load_image, load_labels  # noqa: E402
+from inf_lens.samples import as_label, choose_images, load_image, load_labels  # noqa: E402
 
 WORKERS = 4
 
@@ -72,7 +72,7 @@ NEGATIVES = {
 def compare(label, side, result):
     c = Counter()
     for k, r in result.items():
-        got = {'absent': '-', 'not_displayed': ''}.get(r.note, str(r.value))
+        got = as_label(k, r)
         if k != 'title':  # 曲名は evaluate_ocr.py などで確かめる
             c['不明' if r.value is None and not r.note else
               ('正' if got == label[k] else '誤') + ('確定' if r.status == 'confirmed' else '保留')] += 1

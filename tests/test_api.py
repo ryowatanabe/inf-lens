@@ -66,6 +66,13 @@ class Format(unittest.TestCase):
         self.assertEqual(data['chart']['style']['value'], 'DP BATTLE')
         VALIDATOR.validate(Publisher('live', 'x').publish('result', data))
 
+    def test_play_speed_is_a_ratio(self):
+        for reading, expected in ((Reading(0.9, PENDING), (0.9, None)),
+                                  (Reading(note='not_displayed'), (None, 'not_displayed')), (Reading(), (None, None))):
+            data = result_data('2P', {'play_speed': reading})
+            self.assertEqual((data['play_speed']['value'], data['play_speed']['reason']), expected)
+            VALIDATOR.validate(Publisher('live', 'x').publish('result', data))
+
     def test_clear_types_match_schema(self):
         names = SCHEMA['$defs']['clear_type']['properties']['value']['enum']
         self.assertEqual(set(names) - {None}, set(CLEAR_TYPES.values()))

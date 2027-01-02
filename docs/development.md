@@ -50,10 +50,11 @@ local/
 - 画像は無加工のものを使う。切り抜いた画像や、チャット・SNSを通した画像は使えない。
 - 正解は人が確認する。認識結果をそのまま正解にしない。
 - オプションの先頭が `BATTLE` なら、画面の表示が「DP」でも `play_mode` は `DP BATTLE` と書く。ノーツ数がDPの譜面と違うため。
+- `play_speed` は「PLAY SPEED」の表示（`0.90` のように小数2桁）。表示がなければ空欄。列がないCSVも使える。
 - 表示のない項目は空欄、「—」と表示された項目は `-` と書く。CSVの列は次のとおり（`side` は `1P` か `2P`、`play_mode` は `SP`、`DP`、`DP BATTLE`）。
 
 ```text
-labels.csv         file,side,background,capture,game_version,title,difficulty,level,notes,best_score,score,best_miss,miss,pgreat,great,good,bad,poor,fast,slow,combo_break,option,play_mode,best_clear,clear
+labels.csv         file,side,background,capture,game_version,title,difficulty,level,notes,best_score,score,best_miss,miss,pgreat,great,good,bad,poor,fast,slow,combo_break,option,play_mode,best_clear,clear,play_speed
 select_labels.csv  file,side,title,play_mode,difficulty,level,levels,best_score,best_miss,best_clear
 ```
 

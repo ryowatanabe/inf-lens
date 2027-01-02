@@ -15,7 +15,16 @@ def load_labels(root, pattern='labels*.csv'):
         with open(path, encoding='utf-8-sig', newline='') as f:
             for r in csv.DictReader(f):
                 rows.setdefault(r['file'], {}).update(r)
+    for r in rows.values():
+        r.setdefault('play_speed', '')  # 列のない古い正解。速度を変えていないので、表示もない
     return list(rows.values())
+
+
+def as_label(name, reading):
+    """読んだ値を、正解のCSVの書き方に直す。評価で比べるため。"""
+    if reading.value is None:
+        return {'absent': '-', 'not_displayed': ''}.get(reading.note, 'None')
+    return f'{reading.value:.2f}' if name == 'play_speed' else str(reading.value)
 
 
 def load_image(path, any_size=False):

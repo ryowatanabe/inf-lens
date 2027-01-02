@@ -1,6 +1,7 @@
 """python -m unittest discover tests（画像は不要）"""
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +16,7 @@ from inf_lens.result import (ResultReader, add_titles, apply_checks, check_chart
 from inf_lens.screen import add_anchor_templates, align, fit_frame, locate  # noqa: E402
 from inf_lens.select import SelectReader, _choose, _row, _score, hide_star  # noqa: E402
 from inf_lens.songs import SongFinder, SongMaster, fold, load_songs  # noqa: E402
+from inf_lens.speed import read_speed  # noqa: E402
 
 VALUES = dict(score=2096, pgreat=912, great=272, good=92, bad=5, poor=14, miss=19,
               fast=223, slow=141, best_score=2113, best_miss=13, combo_break=10, notes=1286)
@@ -249,6 +251,53 @@ class Matching(unittest.TestCase):
     def test_out_of_range_is_an_error(self):
         with self.assertRaises(ValueError):
             match(np.zeros((40, 40), np.float32), 33, 10, 8, 10, np.zeros((1, 80), np.float32))
+
+
+class PlaySpeed(unittest.TestCase):
+    """見本の輪郭を並べた画像で確かめる。"""
+
+    def setUp(self):
+        self.templates, self.layout = load_templates(TEMPLATES), load_layout()
+
+    def read(self, text, label='gray', templates=None):
+        """text の数字は見本の輪郭、それ以外の文字はノイズにする。label: None なら表示なし。"""
+        spec = self.layout['play_speed']
+        (x0, y0, x1, y1), d = spec['roi'], spec['digits']
+        edges = np.zeros((y1 - y0, x1 - x0), np.float32)
+
+        def put(x, y, size, row):
+            edges[y - y0:y - y0 + size[1], x - x0:x - x0 + size[0]] = row.reshape(size[1], size[0])
+        names, rows = self.templates['speed_digits']
+        for x, ch in zip(d['left'], text, strict=True):
+            put(x, d['top'], d['size'], rows[names.index(ch)] if ch in names else
+                np.random.default_rng(0).normal(0, 0.05, rows.shape[1]))
+        if label:
+            kinds, rows = self.templates['speed_labels']
+            put(*spec['label'][:2], spec['label'][2:], rows[kinds.index(label)])
+        with mock.patch('inf_lens.speed._edges', return_value=edges):
+            return read_speed(None, templates or self.templates, self.layout)
+
+    def test_read_with_both_plates(self):
+        for label in ('gray', 'blue'):
+            for text, value in (('120', 1.2), ('075', 0.75), ('085', 0.85), ('090', 0.9)):
+                r = self.read(text, label)
+                self.assertEqual((r.value, r.status), (value, PENDING), (label, text))
+
+    def test_hidden_and_unreadable_are_different(self):
+        self.assertEqual(self.read('090', label=None).note, 'not_displayed')
+        r = self.read('0?0')
+        self.assertEqual((r.value, r.note), (None, ''))
+
+    def test_digit_without_a_template_is_not_replaced_by_a_similar_one(self):
+        names, rows = self.templates['speed_digits']
+        for ch in names:
+            keep = [i for i, n in enumerate(names) if n != ch]
+            less = {**self.templates, 'speed_digits': ([names[i] for i in keep], rows[keep])}
+            self.assertIsNone(self.read(ch * 3, templates=less).value, ch)
+
+    def test_without_templates(self):
+        r = self.read('090', templates={'words': {}})
+        self.assertEqual((r.value, r.note), (None, ''))
 
 
 class Option(unittest.TestCase):
