@@ -83,6 +83,8 @@
     "label_min": 0.8,
     "label_absent_max": 0.5,
     "blue_min": 100,
+    "range": [70, 150],
+    "step": 5,
     "digits": {"left": [986, 1022, 1048], "top": 915, "size": [26, 20], "min": 0.9, "margin_min": 0.1}
   }
 }
